@@ -14541,6 +14541,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             } else {
                                 text = "—";
                             }
+                            if (userId == UserConfig.getInstance(currentAccount).getClientUserId() && !com.exteragram.messenger.LazerConfig.getLazerVisualUsername().isEmpty()) {
+                                username = com.exteragram.messenger.LazerConfig.getLazerVisualUsername();
+                                text = "@" + username;
+                            }
                             containsQr = !myProfile;
                         } else if (currentChat != null) {
                             TLRPC.Chat chat = getMessagesController().getChat(chatId);
@@ -14572,6 +14576,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String value;
                         if (ExteraConfig.getHidePhoneNumber()) {
                             value = LocaleController.getString(R.string.MobileHidden);
+                        } else if (!com.exteragram.messenger.LazerConfig.getLazerVisualPhone().isEmpty()) {
+                            value = com.exteragram.messenger.LazerConfig.getLazerVisualPhone();
                         } else if (user != null && user.phone != null && user.phone.length() != 0) {
                             value = PhoneFormat.getInstance().format("+" + user.phone);
                         } else {
@@ -14608,6 +14614,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             } else {
                                 text = LocaleController.getString(R.string.UsernameEmpty);
                             }
+                        }
+                        if (!com.exteragram.messenger.LazerConfig.getLazerVisualUsername().isEmpty()) {
+                            text = "@" + com.exteragram.messenger.LazerConfig.getLazerVisualUsername();
                         }
                         detailCell.setTextAndValue(text, value, needsDivider);
                         detailCell.setContentDescriptionValueFirst(true);
