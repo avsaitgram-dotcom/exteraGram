@@ -4,6 +4,7 @@ package com.exteragram.messenger
 
 import com.exteragram.messenger.config.BooleanPref
 import com.exteragram.messenger.config.LongPref
+import com.exteragram.messenger.config.StringPref
 
 var lazerLocalPremium by BooleanPref(false)
 var lazerLocalBadge by BooleanPref(true)
@@ -12,3 +13,67 @@ var lazerLocalStarsEnabled by BooleanPref(false)
 var lazerLocalStars by LongPref(0L)
 var lazerLocalTonEnabled by BooleanPref(false)
 var lazerLocalTonNano by LongPref(0L)
+
+// LAZERGRAM: визуальные (только на этом устройстве) номер, юзернейм и NFT. Сервер ничего не знает.
+var lazerVisualPhone by StringPref("")
+var lazerVisualUsername by StringPref("")
+// формат: одна строка на NFT -> эмодзи \t название \t цвет (#RRGGBB)
+var lazerVisualNfts by StringPref("")
+
+private val lazerNftPalette = intArrayOf(
+    0xFF3FA9F5.toInt(), 0xFFB16CEA.toInt(), 0xFFFF7A59.toInt(),
+    0xFF43C59E.toInt(), 0xFFFFC93C.toInt(), 0xFFEF5DA8.toInt()
+)
+
+/** Каждый элемент: [эмодзи, название, цвет #RRGGBB (может быть пустым)] */
+fun lazerVisualNftList(): List<Array<String>> {
+    val raw = lazerVisualNfts
+    if (raw.isEmpty()) return emptyList()
+    val out = ArrayList<Array<String>>()
+    for (line in raw.split('\n')) {
+        if (line.isBlank()) continue
+        val p = line.split('\t')
+        out.add(arrayOf(p.getOrElse(0) { "🎁" }, p.getOrElse(1) { "NFT" }, p.getOrElse(2) { "" }))
+    }
+    return out
+}
+
+fun lazerAddVisualNft(emoji: String, title: String, colorHex: String) {
+    fun clean(v: String) = v.replace('\t', ' ').replace('\n', ' ').trim()
+    val line = clean(emoji.ifBlank { "🎁" }) + "\t" + clean(title.ifBlank { "NFT" }) + "\t" + clean(colorHex)
+    lazerVisualNfts = if (lazerVisualNfts.isEmpty()) line else lazerVisualNfts + "\n" + line
+}
+
+fun lazerRemoveVisualNft(index: Int) {
+    val list = lazerVisualNftList().toMutableList()
+    if (index !in list.indices) return
+    list.removeAt(index)
+    lazerVisualNfts = list.joinToString("\n") { it[0] + "\t" + it[1] + "\t" + it[2] }
+}
+
+/** Цвет NFT: введённый #RRGGBB либо цвет из палитры по номеру. */
+fun lazerNftColor(hex: String, index: Int): Int {
+    return try {
+        if (hex.isBlank()) throw IllegalArgumentException()
+        android.graphics.Color.parseColor(if (hex.startsWith("#")) hex else "#$hex") or 0xFF000000.toInt()
+    } catch (e: Exception) {
+        lazerNftPalette[Math.floorMod(index, lazerNftPalette.size)]
+    }
+}
+
+/** Приводит ввод к виду +888 0123 4567. Возвращает null, если это не похоже на номер. */
+fun lazerNormalizePhone(input: String): String? {
+    val digits = input.filter { it.isDigit() }
+    if (digits.length < 4 || digits.length > 15) return null
+    return if (digits.startsWith("888")) {
+        "+888 " + digits.substring(3).chunked(4).joinToString(" ")
+    } else {
+        "+$digits"
+    }
+}
+
+/** Приводит ввод к юзернейму без @. Занят он или нет — не проверяется, это только визуал. */
+fun lazerNormalizeUsername(input: String): String? {
+    val u = input.trim().removePrefix("@")
+    return if (Regex("^[A-Za-z][A-Za-z0-9_]{3,31}$").matches(u)) u else null
+}
