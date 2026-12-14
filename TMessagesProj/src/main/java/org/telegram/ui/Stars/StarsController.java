@@ -263,9 +263,22 @@ public class StarsController {
         }
         if (withMinus && minus > 0) {
             AmountUtils.Amount b = AmountUtils.Amount.ofSafe(balance);
-            return AmountUtils.Amount.fromDecimal(Math.max(0, b.asDecimal() - minus), b.currency).toTl();
+            return lazerOverride(AmountUtils.Amount.fromDecimal(Math.max(0, b.asDecimal() - minus), b.currency).toTl());
         }
-        return balance;
+        return lazerOverride(balance);
+    }
+
+    // LAZERGRAM: локальный (визуальный) баланс звёзд и TON, только на этом устройстве
+    private TL_stars.StarsAmount lazerOverride(TL_stars.StarsAmount real) {
+        if (!ton && com.exteragram.messenger.LazerConfig.getLazerLocalStarsEnabled()) {
+            return TL_stars.StarsAmount.ofStars(com.exteragram.messenger.LazerConfig.getLazerLocalStars());
+        }
+        if (ton && com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+            TL_stars.TL_starsTonAmount tonAmount = new TL_stars.TL_starsTonAmount();
+            tonAmount.amount = com.exteragram.messenger.LazerConfig.getLazerLocalTonNano();
+            return tonAmount;
+        }
+        return real;
     }
 
     public boolean canUseTon() {
