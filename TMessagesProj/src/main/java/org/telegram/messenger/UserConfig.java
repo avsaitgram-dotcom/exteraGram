@@ -605,6 +605,9 @@ public class UserConfig extends BaseController {
         if (user == null) {
             return false;
         }
+        if (com.exteragram.messenger.LazerConfig.getLazerLocalPremium()) {
+            return true;
+        }
         return user.premium;
     }
 
