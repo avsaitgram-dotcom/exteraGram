@@ -992,7 +992,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
         switch (item.id) {
             case -1:
-                presentSettingFragment(new MainPreferencesActivity());
+                presentSettingFragment(new com.exteragram.messenger.preferences.LazergramPreferencesActivity());
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
