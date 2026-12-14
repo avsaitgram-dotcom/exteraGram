@@ -1,3 +1,9 @@
+/*
+
+ LAZERGRAM additions on top of exteraGram (GPL, see LICENSE and ADDITIONAL_TERMS.md).
+
+*/
+
 package com.exteragram.messenger.preferences
 
 import android.text.InputType
@@ -14,6 +20,7 @@ import com.exteragram.messenger.lazerPremiumEffects
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
+import com.exteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.exteragram.messenger.utils.addIf
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
@@ -36,8 +43,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         LOCAL_TON_ENABLED,
         LOCAL_TON_AMOUNT,
         SPEND_TON,
+        GENERAL,
         APPEARANCE,
+        CHATS,
         PLUGINS,
+        OTHER,
         EXPORT_SETTINGS,
         MEMORY;
 
@@ -65,8 +75,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Разделы"))
-        items.add(uButton(LazerItem.APPEARANCE, "Оформление", R.drawable.msg_theme, searchable = false))
+        items.add(uButton(LazerItem.GENERAL, "Основные", R.drawable.msg_media, searchable = false))
+        items.add(uButton(LazerItem.APPEARANCE, "Внешний вид", R.drawable.msg_theme, searchable = false))
+        items.add(uButton(LazerItem.CHATS, "Чаты", R.drawable.msg_discussion, searchable = false))
         items.addIf(PluginsController.isPluginEngineSupported(), uButton(LazerItem.PLUGINS, "Плагины", R.drawable.msg_plugins, searchable = false))
+        items.add(uButton(LazerItem.OTHER, "Другое", R.drawable.msg_fave, searchable = false))
         items.add(uButton(LazerItem.EXPORT_SETTINGS, "Резервная копия настроек", R.drawable.msg_settings, searchable = false))
         items.add(UItem.asShadow())
 
@@ -113,8 +126,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 if (spend > lazerLocalTonNano) showNotEnough() else lazerLocalTonNano -= spend
             }
 
+            LazerItem.GENERAL -> presentFragment(GeneralPreferencesActivity())
             LazerItem.APPEARANCE -> presentFragment(AppearancePreferencesActivity())
+            LazerItem.CHATS -> presentFragment(ChatsPreferencesActivity())
             LazerItem.PLUGINS -> presentFragment(PluginsActivity())
+            LazerItem.OTHER -> presentFragment(OtherPreferencesActivity())
             LazerItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             LazerItem.MEMORY -> listView.adapter?.update(true)
         }
