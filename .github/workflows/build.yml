@@ -1,0 +1,70 @@
+name: Build LAZERGRAM
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Submodules
+        run: git submodule update --init --recursive --depth=1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Android SDK and NDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "build-tools;36.0.0" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"
+          "$SDKM" "platforms;android-37" || true
+
+      - name: API keys and signing key
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+          MAPS_V2_API: ${{ secrets.MAPS_V2_API }}
+        run: |
+          if [ -z "$APP_ID" ] || [ -z "$APP_HASH" ]; then
+            echo "Add secrets APP_ID and APP_HASH in Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          MAPS="${MAPS_V2_API:-none}"
+          mkdir -p TMessagesProj/config
+          keytool -genkeypair -v -keystore TMessagesProj/config/exteraGram.jks \
+            -alias lazergram -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass lazergram123 -keypass lazergram123 \
+            -dname "CN=LAZERGRAM"
+          {
+            echo "APP_ID = $APP_ID"
+            echo "APP_HASH = \"$APP_HASH\""
+            echo "MAPS_V2_API = $MAPS"
+            echo "SIGNING_KEY_PASSWORD = lazergram123"
+            echo "SIGNING_KEY_ALIAS = lazergram"
+            echo "SIGNING_KEY_STORE_PASSWORD = lazergram123"
+          } > API_KEYS
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew :TMessagesProj:assembleFullArm64Debug --stacktrace --max-workers=2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LAZERGRAM-apk
+          path: TMessagesProj/build/outputs/apk/**/*.apk
