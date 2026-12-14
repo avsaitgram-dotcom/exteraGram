@@ -23,11 +23,13 @@ import androidx.annotation.NonNull;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedFloat;
@@ -134,7 +136,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starUserGiftsLoaded);
 
         for (Gift gift : gifts) {
-            gift.emojiDrawable.addView(this);
+            if (gift.emojiDrawable != null) gift.emojiDrawable.addView(this);
         }
 
         update();
@@ -147,7 +149,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
 
         for (Gift gift : gifts) {
-            gift.emojiDrawable.removeView(this);
+            if (gift.emojiDrawable != null) gift.emojiDrawable.removeView(this);
         }
     }
 
@@ -171,6 +173,11 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
 
         public int position = -1;
 
+        // LAZERGRAM: визуальный NFT (только на этом устройстве)
+        public String visualEmoji;
+        public String visualTitle;
+        private Paint visualPaint;
+
         public Gift(TL_stars.TL_starGiftUnique gift) {
             id = gift.id;
             document = gift.getDocument();
@@ -187,6 +194,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             documentId = status.document_id;
             color = status.center_color | 0xFF000000;
             slug = status.slug;
+            initParticles();
+        }
+
+        public Gift(long id, String emoji, String title, int color) {
+            this.id = id;
+            this.document = null;
+            this.documentId = 0;
+            this.color = color | 0xFF000000;
+            this.slug = "lazer:" + title;
+            this.visualEmoji = emoji;
+            this.visualTitle = title;
             initParticles();
         }
 
@@ -245,6 +263,16 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 emojiDrawable.setAlpha((int) (0xFF * alpha));
                 emojiDrawable.draw(canvas);
             }
+            if (visualEmoji != null) {
+                if (visualPaint == null) {
+                    visualPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    visualPaint.setTextAlign(Paint.Align.CENTER);
+                    visualPaint.setTextSize(dp(22));
+                }
+                visualPaint.setAlpha((int) (0xFF * alpha));
+                final Paint.FontMetrics fm = visualPaint.getFontMetrics();
+                canvas.drawText(visualEmoji, 0, -(fm.ascent + fm.descent) / 2f, visualPaint);
+            }
             canvas.restore();
         }
     }
@@ -257,15 +285,35 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     public int maxCount;
 
     public void update() {
-        if (!MessagesController.getInstance(currentAccount).enableGiftsInProfile) {
+        final java.util.List<String[]> visualNfts = dialogId == UserConfig.getInstance(currentAccount).getClientUserId()
+                ? com.exteragram.messenger.LazerConfig.lazerVisualNftList()
+                : new ArrayList<String[]>();
+        final boolean visual = !visualNfts.isEmpty();
+        if (!MessagesController.getInstance(currentAccount).enableGiftsInProfile && !visual) {
+            if (!gifts.isEmpty()) {
+                for (Gift g : gifts) {
+                    if (g.emojiDrawable != null) g.emojiDrawable.removeView(this);
+                }
+                gifts.clear();
+                giftIds.clear();
+                invalidate();
+            }
             return;
         }
 
-        maxCount = MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
+        maxCount = visual ? 6 : MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
         oldGifts.clear();
         oldGifts.addAll(gifts);
         gifts.clear();
         giftIds.clear();
+
+        // LAZERGRAM: визуальные NFT показываются первыми, id отрицательные, чтобы не пересекаться с настоящими
+        for (int i = 0; i < visualNfts.size() && gifts.size() < maxCount; i++) {
+            final String[] v = visualNfts.get(i);
+            final Gift gift = new Gift(-1_000_000L - i, v[0], v[1], com.exteragram.messenger.LazerConfig.lazerNftColor(v[2], i));
+            gifts.add(gift);
+            giftIds.add(gift.id);
+        }
 
         final TLRPC.EmojiStatus emojiStatus;
         if (dialogId >= 0) {
@@ -284,7 +332,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
                 if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
                     final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
-                    if (!giftIds.contains(gift.id)) {
+                    if (!giftIds.contains(gift.id) && (!visual || gifts.size() < maxCount)) {
                         gifts.add(gift);
                         giftIds.add(gift.id);
                     }
@@ -318,14 +366,16 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 g.gradient = new RadialGradient(0, 0, dp(22.5f), new int[]{g.color, Theme.multAlpha(g.color, 0.0f)}, new float[]{0, 1}, Shader.TileMode.CLAMP);
                 g.gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 g.gradientPaint.setShader(g.gradient);
-                if (g.document != null) {
+                if (g.visualEmoji != null) {
+                    g.emojiDrawable = null;
+                } else if (g.document != null) {
                     g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.document);
                 } else {
                     g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.documentId);
                 }
                 g.animatedFloat = new AnimatedFloat(this, 0, 320, null);
                 g.animatedFloat.force(0.0f);
-                if (isAttachedToWindow()) {
+                if (isAttachedToWindow() && g.emojiDrawable != null) {
                     g.emojiDrawable.addView(this);
                 }
             }
@@ -346,7 +396,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 }
             }
             if (newGift == null) {
-                g.emojiDrawable.removeView(this);
+                if (g.emojiDrawable != null) g.emojiDrawable.removeView(this);
                 g.emojiDrawable = null;
                 g.gradient = null;
             } else {
@@ -507,6 +557,14 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     public void onGiftClick(Gift gift) {
+        if (gift.visualEmoji != null) {
+            new AlertDialog.Builder(getContext())
+                    .setTitle(gift.visualEmoji + " " + gift.visualTitle)
+                    .setMessage("Визуальный NFT. Виден только на этом устройстве.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
         Browser.openUrl(getContext(), "https://t.me/nft/" + gift.slug);
     }
 }
