@@ -702,6 +702,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int channelDividerRow;
     private int numberSectionRow;
     private int numberRow;
+    private int lazerCardRow;
     public int birthdayRow;
     private int setUsernameRow;
     private int bioRow;
@@ -11349,6 +11350,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         setAvatarSectionRow = -1;
         numberSectionRow = -1;
         numberRow = -1;
+        lazerCardRow = -1;
         birthdayRow = -1;
         setUsernameRow = -1;
         idDcRow = -1;
@@ -11519,6 +11521,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     setAvatarRow = rowCount++;
                     setAvatarSectionRow = rowCount++;
                 }
+                if (com.exteragram.messenger.LazerConfig.getLazerCardEnabled()) lazerCardRow = rowCount++;
                 numberSectionRow = rowCount++;
                 numberRow = rowCount++;
                 setUsernameRow = rowCount++;
@@ -11607,6 +11610,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         channelDividerRow = rowCount++;
                     }
                 }
+                if (user.id == UserConfig.getInstance(currentAccount).getClientUserId() && com.exteragram.messenger.LazerConfig.getLazerCardEnabled()) lazerCardRow = rowCount++;
                 infoStartRow = rowCount;
                 if ((!isBot && (hasPhone || !hasInfo)) && (user.id != UserConfig.getInstance(currentAccount).getClientUserId() || !ExteraConfig.getHidePhoneNumber())) {
                     phoneRow = rowCount++;
@@ -14054,7 +14058,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_LINKED_COMMUNITY = 33
+                VIEW_TYPE_LINKED_COMMUNITY = 33,
+                VIEW_TYPE_LAZER_CARD = 34
                         ;
 
         private Context mContext;
@@ -14082,6 +14087,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     };
                     textDetailCell.setContentDescriptionValueFirst(true);
                     view = textDetailCell;
+                    break;
+                case VIEW_TYPE_LAZER_CARD:
+                    view = new org.telegram.ui.Components.LazerCardView(mContext);
                     break;
                 case VIEW_TYPE_LINKED_COMMUNITY:
                     view = new CommunityLinkView(mContext, resourcesProvider);
@@ -14506,6 +14514,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             needsDivider
                         );
                     } else if (position == usernameRow) {
+                        boolean lazerOwnUsername = false;
                         String username = null;
                         CharSequence text;
                         CharSequence value;
@@ -14544,6 +14553,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             if (userId == UserConfig.getInstance(currentAccount).getClientUserId() && !com.exteragram.messenger.LazerConfig.getLazerVisualUsername().isEmpty()) {
                                 username = com.exteragram.messenger.LazerConfig.getLazerVisualUsername();
                                 text = "@" + username;
+                                lazerOwnUsername = true;
                             }
                             containsQr = !myProfile;
                         } else if (currentChat != null) {
@@ -14565,7 +14575,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             value = "";
                             usernames = new ArrayList<>();
                         }
-                        detailCell.setTextAndValue(text, alsoUsernamesString(username, usernames, value), needsDivider);
+                        CharSequence lazerValue = alsoUsernamesString(username, usernames, value);
+                        if (lazerOwnUsername) lazerValue = com.exteragram.messenger.LazerConfig.lazerUsernameValue(lazerValue);
+                        detailCell.setTextAndValue(text, lazerValue, needsDivider);
                     } else if (position == locationRow) {
                         if (chatInfo != null && chatInfo.location instanceof TLRPC.TL_channelLocation) {
                             TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
@@ -14617,6 +14629,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         if (!com.exteragram.messenger.LazerConfig.getLazerVisualUsername().isEmpty()) {
                             text = "@" + com.exteragram.messenger.LazerConfig.getLazerVisualUsername();
+                            value = com.exteragram.messenger.LazerConfig.lazerUsernameValue(value);
                         }
                         detailCell.setTextAndValue(text, value, needsDivider);
                         detailCell.setContentDescriptionValueFirst(true);
@@ -14679,6 +14692,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         aboutLinkCell.setMoreButtonDisabled(true);
                     }
+                    break;
+                case VIEW_TYPE_LAZER_CARD:
+                    ((org.telegram.ui.Components.LazerCardView) holder.itemView).update();
                     break;
                 case VIEW_TYPE_LINKED_COMMUNITY:
                     CommunityLinkView linkView = (CommunityLinkView) holder.itemView;
@@ -15322,7 +15338,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             int type = holder.getItemViewType();
             return type != VIEW_TYPE_HEADER && type != VIEW_TYPE_DIVIDER && type != VIEW_TYPE_SHADOW && type != VIEW_TYPE_SHADOW_TEXT && type != VIEW_TYPE_NOW_PLAYING &&
                     type != VIEW_TYPE_EMPTY && type != VIEW_TYPE_EMPTY2 && type != VIEW_TYPE_HEADER_EMPTY && type != VIEW_TYPE_BOTTOM_PADDING && type != VIEW_TYPE_SHARED_MEDIA &&
-                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2; // These are legacy ones, left for compatibility
+                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2 && type != VIEW_TYPE_LAZER_CARD; // These are legacy ones, left for compatibility
         }
 
         @Override
@@ -15332,6 +15348,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemViewType(int position) {
+            if (position == lazerCardRow) {
+                return VIEW_TYPE_LAZER_CARD;
+            }
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
@@ -16704,6 +16723,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public void fillPositions(SparseIntArray sparseIntArray) {
             sparseIntArray.clear();
             int pointer = 0;
+            put(++pointer, lazerCardRow, sparseIntArray);
             put(++pointer, setAvatarRow, sparseIntArray);
             put(++pointer, setAvatarSectionRow, sparseIntArray);
             put(++pointer, nowPlayingRow, sparseIntArray);
