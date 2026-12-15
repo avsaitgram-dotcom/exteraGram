@@ -1,0 +1,162 @@
+package org.telegram.ui.Gifts;
+
+import android.content.Context;
+import android.text.TextUtils;
+
+import com.exteragram.messenger.LazerConfig;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.utils.tlutils.AmountUtils;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.tl.TL_stars;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Stars.LazerNftCache;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+
+/**
+ * LAZERGRAM: вкладка @LAZERGRAM в окне подарков. Покупка только визуальная:
+ * тратятся локальные звёзды и локальный TON, настоящие не списываются.
+ */
+public class LazerGiftShop {
+
+    private static boolean isSelf(int account, long dialogId) {
+        return dialogId == UserConfig.getInstance(account).getClientUserId();
+    }
+
+    private static String title(TL_stars.StarGift gift) {
+        return TextUtils.isEmpty(gift.title) ? "Подарок" : gift.title;
+    }
+
+    private static void balanceChanged(int account) {
+        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.starBalanceUpdated);
+    }
+
+    private static String where(int account, long dialogId) {
+        return isSelf(account, dialogId)
+                ? "Появится в твоём профиле."
+                : "Появится в профиле получателя, но только у тебя на устройстве.";
+    }
+
+    /** nft = true: нажали ячейку NFT (перепродажа), иначе обычный подарок. */
+    public static void onGiftTap(Context ctx, int account, long dialogId, TL_stars.StarGift gift, boolean nft, BulletinFactory bulletins) {
+        if (!LazerConfig.getLazerLocalStarsEnabled()) {
+            bulletins.createErrorBulletin("Включи локальные звёзды в настройках LAZERGRAM").show();
+            return;
+        }
+        if (nft) {
+            openNftList(ctx, account, dialogId, gift, bulletins);
+        } else {
+            buyRegular(ctx, account, dialogId, gift, bulletins);
+        }
+    }
+
+    private static void buyRegular(Context ctx, int account, long dialogId, TL_stars.StarGift gift, BulletinFactory bulletins) {
+        new AlertDialog.Builder(ctx)
+                .setTitle(title(gift))
+                .setMessage("Цена: " + gift.stars + " локальных звёзд. Настоящие звёзды и TON не тратятся. " + where(account, dialogId))
+                .setPositiveButton("Купить", (d, w) -> {
+                    if (gift.stars > LazerConfig.getLazerLocalStars()) {
+                        bulletins.createErrorBulletin("Недостаточно локальных звёзд").show();
+                        return;
+                    }
+                    LazerConfig.setLazerLocalStars(LazerConfig.getLazerLocalStars() - gift.stars);
+                    if (isSelf(account, dialogId)) {
+                        LazerConfig.lazerAddOwnedGift(gift.id);
+                    } else {
+                        LazerConfig.lazerAddGiftedGift(dialogId, gift.id);
+                    }
+                    balanceChanged(account);
+                    bulletins.createSimpleBulletin(R.raw.contact_check, title(gift) + " куплен (визуально)").show();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private static void openNftList(Context ctx, int account, long dialogId, TL_stars.StarGift gift, BulletinFactory bulletins) {
+        final AlertDialog progress = new AlertDialog(ctx, AlertDialog.ALERT_TYPE_SPINNER);
+        progress.showDelayed(300);
+        final TL_stars.getResaleStarGifts req = new TL_stars.getResaleStarGifts();
+        req.gift_id = gift.id;
+        req.offset = "";
+        req.limit = 30;
+        req.sort_by_price = true;
+        ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            progress.dismiss();
+            final ArrayList<TL_stars.TL_starGiftUnique> list = new ArrayList<>();
+            if (res instanceof TL_stars.resaleStarGifts) {
+                for (TL_stars.StarGift g : ((TL_stars.resaleStarGifts) res).gifts) {
+                    if (g instanceof TL_stars.TL_starGiftUnique) list.add((TL_stars.TL_starGiftUnique) g);
+                }
+            }
+            if (list.isEmpty()) {
+                bulletins.createErrorBulletin("NFT этой коллекции сейчас не нашлись").show();
+                return;
+            }
+            final CharSequence[] names = new CharSequence[list.size()];
+            for (int i = 0; i < list.size(); i++) {
+                final TL_stars.TL_starGiftUnique u = list.get(i);
+                names[i] = title(u) + " #" + u.num + " · " + priceText(u);
+            }
+            new AlertDialog.Builder(ctx)
+                    .setTitle(title(gift) + ": NFT")
+                    .setItems(names, (d, which) -> confirmNft(ctx, account, dialogId, list.get(which), bulletins))
+                    .setNegativeButton("Отмена", null)
+                    .show();
+        }));
+    }
+
+    private static long starsPrice(TL_stars.TL_starGiftUnique u) {
+        return u.getResellAmount(AmountUtils.Currency.STARS).asDecimal();
+    }
+
+    private static long tonNanoPrice(TL_stars.TL_starGiftUnique u) {
+        return u.getResellAmount(AmountUtils.Currency.TON).asNano();
+    }
+
+    private static String priceText(TL_stars.TL_starGiftUnique u) {
+        final long stars = starsPrice(u);
+        if (stars > 0) return stars + " ⭐";
+        final long nano = tonNanoPrice(u);
+        if (nano > 0) return new BigDecimal(nano).movePointLeft(9).stripTrailingZeros().toPlainString() + " TON";
+        return "0 ⭐";
+    }
+
+    private static void confirmNft(Context ctx, int account, long dialogId, TL_stars.TL_starGiftUnique u, BulletinFactory bulletins) {
+        new AlertDialog.Builder(ctx)
+                .setTitle(title(u) + " #" + u.num)
+                .setMessage("Цена: " + priceText(u) + " (локальные, настоящие не тратятся). " + where(account, dialogId))
+                .setPositiveButton("Купить", (d, w) -> {
+                    final long stars = starsPrice(u);
+                    final long nano = tonNanoPrice(u);
+                    if (stars > 0) {
+                        if (stars > LazerConfig.getLazerLocalStars()) {
+                            bulletins.createErrorBulletin("Недостаточно локальных звёзд").show();
+                            return;
+                        }
+                        LazerConfig.setLazerLocalStars(LazerConfig.getLazerLocalStars() - stars);
+                    } else if (nano > 0) {
+                        if (!LazerConfig.getLazerLocalTonEnabled() || nano > LazerConfig.getLazerLocalTonNano()) {
+                            bulletins.createErrorBulletin("Недостаточно локального TON (включи его в настройках LAZERGRAM)").show();
+                            return;
+                        }
+                        LazerConfig.setLazerLocalTonNano(LazerConfig.getLazerLocalTonNano() - nano);
+                    }
+                    LazerNftCache.put(u.slug, u);
+                    if (isSelf(account, dialogId)) {
+                        LazerConfig.lazerAddNftSlug(u.slug);
+                    } else {
+                        LazerConfig.lazerAddGifted(dialogId, u.slug);
+                    }
+                    balanceChanged(account);
+                    bulletins.createSimpleBulletin(R.raw.contact_check, "NFT куплен (визуально)").show();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+}

@@ -530,6 +530,12 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                         });
                         return;
                     }
+                    // LAZERGRAM: вкладка @LAZERGRAM (вместо "Все") покупает только визуально, за локальные звёзды и TON
+                    if (TAB_ALL != -1 && selectedTab == TAB_ALL && !(gift instanceof TL_stars.TL_starGiftUnique)) {
+                        LazerGiftShop.onGiftTap(getContext(), currentAccount, this.dialogId, gift, item.accent && gift.availability_resale > 0,
+                            BulletinFactory.of(GiftSheet.this.container, GiftSheet.this.resourcesProvider));
+                        return;
+                    }
                     if (item.accent && gift.availability_resale > 0) {
                         final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
                         if (lastFragment == null) return;
@@ -1002,7 +1008,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             TAB_ALL = TAB_IN_STOCK = TAB_LIMITED = TAB_MY_GIFTS = -1;
             if (!gifts.isEmpty()) {
                 TAB_ALL = tabs.size();
-                tabs.add(getString(R.string.Gift2TabAll));
+                tabs.add("@LAZERGRAM");
             }
             if ((userSettings == null || !userSettings.disallow_unique_stargifts) && myGiftsHaveUnique) {
                 TAB_MY_GIFTS = tabs.size();
