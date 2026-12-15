@@ -703,6 +703,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int numberSectionRow;
     private int numberRow;
     private int lazerCardRow;
+    private org.telegram.tgnet.tl.TL_wallet.card lazerFakeCard;
     public int birthdayRow;
     private int setUsernameRow;
     private int bioRow;
@@ -11455,6 +11456,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
+        // LAZERGRAM: локальная карточка баланса TON в своём профиле (только визуально)
+        if (userInfo != null && myProfile && userId != 0 && userId == getUserConfig().getClientUserId()) {
+            if (com.exteragram.messenger.LazerConfig.getLazerCardEnabled()) {
+                final org.telegram.tgnet.tl.TL_wallet.card lazerCard = new org.telegram.tgnet.tl.TL_wallet.card();
+                lazerCard.address = com.exteragram.messenger.LazerConfig.lazerCardAddress();
+                lazerCard.balance = com.exteragram.messenger.LazerConfig.getLazerLocalTonNano();
+                userInfo.wallet_card = lazerCard;
+                lazerFakeCard = lazerCard;
+            } else if (lazerFakeCard != null && userInfo.wallet_card == lazerFakeCard) {
+                userInfo.wallet_card = null;
+                lazerFakeCard = null;
+            }
+        }
         hasBalance = userId != 0 && userInfo != null && userInfo.wallet_card != null
                 && (imageUpdater == null || myProfile);
 
@@ -11521,7 +11535,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     setAvatarRow = rowCount++;
                     setAvatarSectionRow = rowCount++;
                 }
-                if (com.exteragram.messenger.LazerConfig.getLazerCardEnabled()) lazerCardRow = rowCount++;
+                // LAZERGRAM: вместо отдельной карточки теперь настоящая плашка баланса в шапке профиля
                 numberSectionRow = rowCount++;
                 numberRow = rowCount++;
                 setUsernameRow = rowCount++;
@@ -11610,7 +11624,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         channelDividerRow = rowCount++;
                     }
                 }
-                if (user.id == UserConfig.getInstance(currentAccount).getClientUserId() && com.exteragram.messenger.LazerConfig.getLazerCardEnabled()) lazerCardRow = rowCount++;
                 infoStartRow = rowCount;
                 if ((!isBot && (hasPhone || !hasInfo)) && (user.id != UserConfig.getInstance(currentAccount).getClientUserId() || !ExteraConfig.getHidePhoneNumber())) {
                     phoneRow = rowCount++;
