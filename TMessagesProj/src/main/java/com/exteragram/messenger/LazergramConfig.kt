@@ -132,3 +132,17 @@ fun lazerFormatTon(nano: Long): String =
 /** Подпись под визуальным юзернеймом: без настоящих юзернеймов, чтобы они не просвечивали. */
 fun lazerUsernameValue(value: CharSequence?): CharSequence = LocaleController.getString(R.string.Username)
 
+// ---- LAZERGRAM: обычные подарки из каталога, "купленные" себе за локальные звёзды (только визуально) ----
+
+// одна строка = id подарка из каталога
+var lazerOwnedGiftsRaw by StringPref("")
+
+fun lazerOwnedGiftIds(): List<Long> =
+    lazerOwnedGiftsRaw.split('\n').mapNotNull { it.trim().toLongOrNull() }
+
+fun lazerAddOwnedGift(giftId: Long) {
+    val list = lazerOwnedGiftIds()
+    if (list.contains(giftId)) return
+    lazerOwnedGiftsRaw = (list + giftId).joinToString("\n")
+}
+
