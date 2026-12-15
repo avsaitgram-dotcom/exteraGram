@@ -532,9 +532,19 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                     }
                     // LAZERGRAM: вкладка @LAZERGRAM (вместо "Все") покупает только визуально, за локальные звёзды и TON
                     if (TAB_ALL != -1 && selectedTab == TAB_ALL && !(gift instanceof TL_stars.TL_starGiftUnique)) {
-                        LazerGiftShop.onGiftTap(getContext(), currentAccount, this.dialogId, gift, item.accent && gift.availability_resale > 0,
-                            BulletinFactory.of(GiftSheet.this.container, GiftSheet.this.resourcesProvider));
-                        return;
+                        final boolean nftTap = item.accent && gift.availability_resale > 0;
+                        if (!nftTap) {
+                            LazerGiftShop.onGiftTap(getContext(), currentAccount, this.dialogId, gift, false,
+                                BulletinFactory.of(GiftSheet.this.container, GiftSheet.this.resourcesProvider));
+                            return;
+                        }
+                        if (!com.exteragram.messenger.LazerConfig.getLazerLocalStarsEnabled()) {
+                            BulletinFactory.of(GiftSheet.this.container, GiftSheet.this.resourcesProvider)
+                                .createErrorBulletin("Включи локальные звёзды в настройках LAZERGRAM").show();
+                            return;
+                        }
+                        // настоящий маркет NFT (Stars и TON, фильтры, карточка), покупка внутри - только локальная
+                        LazerGiftShop.localMode = true;
                     }
                     if (item.accent && gift.availability_resale > 0) {
                         final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
@@ -558,6 +568,12 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                             public void onResume() {
                                 super.onResume();
                                 observer.addOnPreDrawListener(onPreDrawListener);
+                            }
+
+                            @Override
+                            public void onFragmentDestroy() {
+                                super.onFragmentDestroy();
+                                LazerGiftShop.localMode = false;
                             }
                         };
                         fragment.setCloseParentSheet((fragmentsImmediately) -> {

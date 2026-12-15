@@ -25,6 +25,12 @@ import java.util.ArrayList;
  */
 public class LazerGiftShop {
 
+    /**
+     * true, пока открыт маркет NFT из вкладки @LAZERGRAM: кнопка «Купить» в карточке NFT
+     * тогда списывает только локальный баланс и не обращается к серверу Telegram.
+     */
+    public static boolean localMode = false;
+
     private static boolean isSelf(int account, long dialogId) {
         return dialogId == UserConfig.getInstance(account).getClientUserId();
     }
@@ -59,7 +65,9 @@ public class LazerGiftShop {
     private static void buyRegular(Context ctx, int account, long dialogId, TL_stars.StarGift gift, BulletinFactory bulletins) {
         new AlertDialog.Builder(ctx)
                 .setTitle(title(gift))
-                .setMessage("Цена: " + gift.stars + " локальных звёзд. Настоящие звёзды и TON не тратятся. " + where(account, dialogId))
+                .setMessage("Цена: " + gift.stars + " локальных звёзд (у тебя: " + LazerConfig.getLazerLocalStars() + ").\n"
+                        + (gift.availability_total > 0 ? "Осталось: " + gift.availability_remains + " из " + gift.availability_total + "\n" : "")
+                        + "Настоящие звёзды и TON не тратятся.\n" + where(account, dialogId))
                 .setPositiveButton("Купить", (d, w) -> {
                     if (gift.stars > LazerConfig.getLazerLocalStars()) {
                         bulletins.createErrorBulletin("Недостаточно локальных звёзд").show();
@@ -120,27 +128,41 @@ public class LazerGiftShop {
     }
 
     private static String priceText(TL_stars.TL_starGiftUnique u) {
+        final long nano = tonNanoPrice(u);
+        final String ton = new BigDecimal(nano).movePointLeft(9).stripTrailingZeros().toPlainString() + " TON";
+        if (u.resale_ton_only && nano > 0) return ton;
         final long stars = starsPrice(u);
         if (stars > 0) return stars + " ⭐";
-        final long nano = tonNanoPrice(u);
-        if (nano > 0) return new BigDecimal(nano).movePointLeft(9).stripTrailingZeros().toPlainString() + " TON";
+        if (nano > 0) return ton;
         return "0 ⭐";
     }
 
-    private static void confirmNft(Context ctx, int account, long dialogId, TL_stars.TL_starGiftUnique u, BulletinFactory bulletins) {
+    /** Покупка NFT за локальный баланс. onBought вызывается после успешной (визуальной) покупки. */
+    public static void confirmNft(Context ctx, int account, long dialogId, TL_stars.TL_starGiftUnique u, BulletinFactory bulletins) {
+        confirmNft(ctx, account, dialogId, u, bulletins, null);
+    }
+
+    public static void confirmNft(Context ctx, int account, long dialogId, TL_stars.TL_starGiftUnique u, BulletinFactory bulletins, Runnable onBought) {
+        final StringBuilder info = new StringBuilder();
+        info.append("Цена: ").append(priceText(u)).append(" (локальные, настоящие не тратятся).\n");
+        if (u.availability_total > 0) {
+            info.append("Выпущено: ").append(u.availability_issued).append("/").append(u.availability_total).append("\n");
+        }
+        info.append(where(account, dialogId));
         new AlertDialog.Builder(ctx)
                 .setTitle(title(u) + " #" + u.num)
-                .setMessage("Цена: " + priceText(u) + " (локальные, настоящие не тратятся). " + where(account, dialogId))
+                .setMessage(info.toString())
                 .setPositiveButton("Купить", (d, w) -> {
                     final long stars = starsPrice(u);
                     final long nano = tonNanoPrice(u);
-                    if (stars > 0) {
+                    final boolean useTon = u.resale_ton_only ? nano > 0 : stars <= 0 && nano > 0;
+                    if (!useTon && stars > 0) {
                         if (stars > LazerConfig.getLazerLocalStars()) {
                             bulletins.createErrorBulletin("Недостаточно локальных звёзд").show();
                             return;
                         }
                         LazerConfig.setLazerLocalStars(LazerConfig.getLazerLocalStars() - stars);
-                    } else if (nano > 0) {
+                    } else if (useTon) {
                         if (!LazerConfig.getLazerLocalTonEnabled() || nano > LazerConfig.getLazerLocalTonNano()) {
                             bulletins.createErrorBulletin("Недостаточно локального TON (включи его в настройках LAZERGRAM)").show();
                             return;
@@ -155,6 +177,7 @@ public class LazerGiftShop {
                     }
                     balanceChanged(account);
                     bulletins.createSimpleBulletin(R.raw.contact_check, "NFT куплен (визуально)").show();
+                    if (onBought != null) onBought.run();
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
