@@ -61,6 +61,8 @@ jobs:
           } > API_KEYS
 
       - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: ./gradlew :TMessagesProj:assembleFullArm64Debug --stacktrace --max-workers=2
 
       - uses: actions/upload-artifact@v4
