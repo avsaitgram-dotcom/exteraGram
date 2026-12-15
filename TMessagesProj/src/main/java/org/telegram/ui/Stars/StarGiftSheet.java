@@ -7996,6 +7996,12 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         final AmountUtils.Currency currency = gift.resale_ton_only ?
             AmountUtils.Currency.TON : AmountUtils.Currency.STARS;
 
+        // LAZERGRAM: маркет открыт из вкладки @LAZERGRAM - покупаем только за локальный баланс
+        if (org.telegram.ui.Gifts.LazerGiftShop.localMode && slugStarGift != null && resale) {
+            org.telegram.ui.Gifts.LazerGiftShop.confirmNft(getContext(), currentAccount, to, gift, getBulletinFactory(), this::dismiss);
+            return;
+        }
+
         if (slugStarGift != null && resale) {
             GiftMessageBottomSheet giftMessageBottomSheet = new GiftMessageBottomSheet(getContext(), resourcesProvider, gift, to);
             giftMessageBottomSheet.setCallback((message, hideMyName) -> {
