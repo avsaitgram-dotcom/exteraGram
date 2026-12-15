@@ -97,7 +97,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.BUY_NFT, "Купить NFT за локальные звёзды", subtext = "Визуальная покупка: списывает локальные звёзды и добавляет NFT в твой профиль. Настоящих звёзд не тратит", searchable = false))
         items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
         items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
-        items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Красивая карточка с твоим локальным балансом TON", searchable = false))
+        items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Плашка «Баланс» в профиле и карточка с наклоном, как в настоящем. Показывает число из «Количество TON»", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Разделы"))
