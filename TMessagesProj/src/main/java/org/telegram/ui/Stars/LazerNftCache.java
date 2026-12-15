@@ -104,6 +104,27 @@ public class LazerNftCache {
             saved.flags |= 2048;
             out.add(saved);
         }
+        if (dialogId == 0 || dialogId == UserConfig.getInstance(account).getClientUserId()) {
+            final StarsController stars = StarsController.getInstance(account);
+            stars.loadStarGifts();
+            final List<Long> owned = LazerConfig.lazerOwnedGiftIds();
+            for (int i = 0; i < owned.size(); i++) {
+                final long giftId = owned.get(i);
+                TL_stars.StarGift found = null;
+                for (TL_stars.StarGift g : stars.sortedGifts) {
+                    if (g.id == giftId) {
+                        found = g;
+                        break;
+                    }
+                }
+                if (found == null) continue;
+                final TL_stars.SavedStarGift saved = new TL_stars.SavedStarGift();
+                saved.gift = found;
+                saved.date = (int) (System.currentTimeMillis() / 1000L);
+                saved.saved_id = -(1000000L + i);
+                out.add(saved);
+            }
+        }
         return out;
     }
 }
