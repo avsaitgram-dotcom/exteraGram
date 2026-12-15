@@ -10,7 +10,12 @@ import android.text.InputType
 import android.view.View
 import android.widget.EditText
 import com.exteragram.messenger.backup.PreferencesUtils
+import com.exteragram.messenger.lazerAddExtraUsername
 import com.exteragram.messenger.lazerAddNftSlug
+import com.exteragram.messenger.lazerExtraUsernames
+import com.exteragram.messenger.lazerRemoveExtraUsername
+import com.exteragram.messenger.lazerUsernamePriceTon
+import com.exteragram.messenger.lazerVisualPhonePrice
 import com.exteragram.messenger.lazerCardEnabled
 import com.exteragram.messenger.lazerNftSlugs
 import com.exteragram.messenger.lazerNormalizeSlug
@@ -54,6 +59,8 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         SPEND_TON,
         VISUAL_PHONE,
         VISUAL_USERNAME,
+        ADD_USERNAME,
+        MY_USERNAMES,
         ADD_NFT,
         BUY_NFT,
         SHOP,
@@ -91,8 +98,10 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Визуал: номер, юзернейм, NFT"))
-        items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Виден только у тебя, не настоящий", searchable = false))
+        items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Цену в TON можно указать только у +888. Виден только у тебя, не настоящий", searchable = false))
         items.add(uButton(LazerItem.VISUAL_USERNAME, "Визуальный юзернейм", value = lazerVisualUsername.ifEmpty { "не задан" }, subtext = "Любой, даже занятый. Виден только у тебя, не настоящий", searchable = false))
+        items.add(uButton(LazerItem.ADD_USERNAME, "Добавить юзернейм", subtext = "Можно добавлять много. Покажет цену и спишет локальный TON", searchable = false))
+        items.add(uButton(LazerItem.MY_USERNAMES, "Мои юзернеймы", value = lazerExtraUsernames().size.toString(), subtext = "Дополнительные, показываются под основным. Нажми, чтобы удалить", searchable = false))
         items.add(uButton(LazerItem.ADD_NFT, "Добавить NFT по ссылке", subtext = "Например t.me/nft/PlushPepe-1234. Настоящий NFT, но показывается только у тебя", searchable = false))
         items.add(uButton(LazerItem.BUY_NFT, "Купить NFT за локальные звёзды", subtext = "Визуальная покупка: списывает локальные звёзды и добавляет NFT в твой профиль. Настоящих звёзд не тратит", searchable = false))
         items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
@@ -155,12 +164,21 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.VISUAL_PHONE -> showTextDialog("Визуальный номер", lazerVisualPhone, "+888 0000 0000") { v ->
                 if (v.isBlank()) {
                     lazerVisualPhone = ""
+                    lazerVisualPhonePrice = ""
                 } else {
                     val phone = lazerNormalizePhone(v)
                     if (phone == null) {
                         showError("Номер: от 4 до 15 цифр")
                     } else {
                         lazerVisualPhone = phone
+                        if (phone.startsWith("+888")) {
+                            // цена только у +888: сколько TON он "стоит", показывается рядом с номером в профиле
+                            showNumberDialog("Цена номера в TON (0 — без цены)", lazerVisualPhonePrice, true) { price ->
+                                lazerVisualPhonePrice = if (price.signum() == 0) "" else price.stripTrailingZeros().toPlainString()
+                            }
+                        } else {
+                            lazerVisualPhonePrice = ""
+                        }
                     }
                 }
             }
@@ -176,6 +194,15 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     }
                 }
             }
+            LazerItem.ADD_USERNAME -> showTextDialog("Добавить юзернейм", "", "username") { v ->
+                val name = lazerNormalizeUsername(v)
+                if (name == null) {
+                    showError("Юзернейм: 4-32 символа, латиница, цифры и _, первая буква")
+                } else {
+                    confirmAddUsername(name)
+                }
+            }
+            LazerItem.MY_USERNAMES -> showMyUsernamesDialog()
             LazerItem.ADD_NFT -> showTextDialog("Добавить NFT", "", "t.me/nft/PlushPepe-1234") { v ->
                 val slug = lazerNormalizeSlug(v)
                 if (slug == null) {
@@ -239,6 +266,45 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 refreshList()
             }
             .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun confirmAddUsername(name: String) {
+        val ctx = parentActivity ?: return
+        val price = lazerUsernamePriceTon(name)
+        AlertDialog.Builder(ctx)
+            .setTitle("@$name")
+            .setMessage("Цена: $price TON (локальных, оценка). Настоящий юзернейм не меняется. Добавить?")
+            .setPositiveButton("Добавить") { _, _ ->
+                val nano = price * 1_000_000_000L
+                if (!lazerLocalTonEnabled || lazerLocalTonNano < nano) {
+                    showNotEnough()
+                } else {
+                    lazerLocalTonNano -= nano
+                    if (lazerVisualUsername.isEmpty()) lazerVisualUsername = name else lazerAddExtraUsername(name)
+                    notifyBalanceChanged()
+                    refreshList()
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun showMyUsernamesDialog() {
+        val ctx = parentActivity ?: return
+        val list = lazerExtraUsernames()
+        if (list.isEmpty()) {
+            showError("Дополнительных юзернеймов нет")
+            return
+        }
+        val names = Array<CharSequence>(list.size) { "@" + list[it] }
+        AlertDialog.Builder(ctx)
+            .setTitle("Нажми на юзернейм, чтобы удалить")
+            .setItems(names) { _, which ->
+                lazerRemoveExtraUsername(which)
+                refreshList()
+            }
+            .setNegativeButton("Закрыть", null)
             .show()
     }
 
