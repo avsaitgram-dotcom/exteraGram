@@ -55,6 +55,8 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         VISUAL_PHONE,
         VISUAL_USERNAME,
         ADD_NFT,
+        BUY_NFT,
+        SHOP,
         CARD,
         MY_NFTS,
         GENERAL,
@@ -92,6 +94,8 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Виден только у тебя, не настоящий", searchable = false))
         items.add(uButton(LazerItem.VISUAL_USERNAME, "Визуальный юзернейм", value = lazerVisualUsername.ifEmpty { "не задан" }, subtext = "Любой, даже занятый. Виден только у тебя, не настоящий", searchable = false))
         items.add(uButton(LazerItem.ADD_NFT, "Добавить NFT по ссылке", subtext = "Например t.me/nft/PlushPepe-1234. Настоящий NFT, но показывается только у тебя", searchable = false))
+        items.add(uButton(LazerItem.BUY_NFT, "Купить NFT за локальные звёзды", subtext = "Визуальная покупка: списывает локальные звёзды и добавляет NFT в твой профиль. Настоящих звёзд не тратит", searchable = false))
+        items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
         items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
         items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Красивая карточка с твоим локальным балансом TON", searchable = false))
         items.add(UItem.asShadow())
@@ -180,6 +184,24 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     lazerAddNftSlug(slug)
                 }
             }
+            LazerItem.BUY_NFT -> showTextDialog("Купить NFT (визуально)", "", "t.me/nft/PlushPepe-1234") { v ->
+                val slug = lazerNormalizeSlug(v)
+                if (slug == null) {
+                    showError("Нужна ссылка вида t.me/nft/PlushPepe-1234")
+                } else {
+                    showNumberDialog("Цена в локальных звёздах", "", false) { price ->
+                        val cost = price.toLong()
+                        if (cost > lazerLocalStars) {
+                            showNotEnough()
+                        } else {
+                            lazerLocalStars -= cost
+                            lazerAddNftSlug(slug)
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "NFT куплен (локально)").show()
+                        }
+                    }
+                }
+            }
+            LazerItem.SHOP -> presentFragment(LazergramShopActivity())
             LazerItem.MY_NFTS -> showMyNftsDialog()
             LazerItem.CARD -> toggleBooleanSettingAndRefresh(item) { lazerCardEnabled = it }
 
