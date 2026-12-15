@@ -29,6 +29,9 @@ import com.exteragram.messenger.lazerLocalTonNano
 import com.exteragram.messenger.lazerNormalizePhone
 import com.exteragram.messenger.lazerNormalizeUsername
 import com.exteragram.messenger.lazerPremiumEffects
+import com.exteragram.messenger.lazerVisualTelegramBadge
+import com.exteragram.messenger.lazerVisualMajorBadge
+import com.exteragram.messenger.lazerVisualFragmentBadge
 import com.exteragram.messenger.lazerVisualPhone
 import com.exteragram.messenger.lazerVisualUsername
 import com.exteragram.messenger.plugins.PluginsController
@@ -51,6 +54,9 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         LOCAL_PREMIUM,
         LOCAL_BADGE,
         PREMIUM_EFFECTS,
+        VISUAL_BADGE_TELEGRAM,
+        VISUAL_BADGE_MAJOR,
+        VISUAL_BADGE_FRAGMENT,
         LOCAL_STARS_ENABLED,
         LOCAL_STARS_AMOUNT,
         SPEND_STARS,
@@ -86,6 +92,12 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(LazerItem.LOCAL_PREMIUM, "Локальный Premium", lazerLocalPremium, "Только на этом устройстве, серверный статус не меняется", searchable = false))
         items.add(uCheck(LazerItem.LOCAL_BADGE, "Локальный значок", lazerLocalBadge, searchable = false))
         items.add(uCheck(LazerItem.PREMIUM_EFFECTS, "Premium-эффекты", lazerPremiumEffects, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Визуальные отметки профиля"))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_TELEGRAM, "Отметка Telegram", lazerVisualTelegramBadge, "Только визуальный значок LAZERGRAM, не официальная верификация", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_MAJOR, "Отметка Major", lazerVisualMajorBadge, "Только визуальный значок LAZERGRAM", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_FRAGMENT, "Отметка Fragment", lazerVisualFragmentBadge, "Только визуальный значок LAZERGRAM", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Локальные звёзды и TON"))
@@ -136,6 +148,9 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             }
             LazerItem.LOCAL_BADGE -> toggleBooleanSettingAndRefresh(item) { lazerLocalBadge = it }
             LazerItem.PREMIUM_EFFECTS -> toggleBooleanSettingAndRefresh(item) { lazerPremiumEffects = it }
+            LazerItem.VISUAL_BADGE_TELEGRAM -> toggleBooleanSettingAndRefresh(item) { lazerVisualTelegramBadge = it }
+            LazerItem.VISUAL_BADGE_MAJOR -> toggleBooleanSettingAndRefresh(item) { lazerVisualMajorBadge = it }
+            LazerItem.VISUAL_BADGE_FRAGMENT -> toggleBooleanSettingAndRefresh(item) { lazerVisualFragmentBadge = it }
 
             LazerItem.LOCAL_STARS_ENABLED -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalStarsEnabled = it
