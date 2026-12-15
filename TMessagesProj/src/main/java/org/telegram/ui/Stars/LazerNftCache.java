@@ -5,6 +5,8 @@ import com.exteragram.messenger.LazerConfig;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.SerializedData;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 
 import java.util.ArrayList;
@@ -106,6 +108,34 @@ public class LazerNftCache {
         }
     }
 
+    /**
+     * Копия NFT "как будто он уже твой": без цены продажи ("Продаётся", "Купить за"), владелец - ты
+     * (или получатель, если подарил). Оригинал в кеше не меняется, чтобы маркет не сломался.
+     */
+    public static TL_stars.TL_starGiftUnique owned(int account, long dialogId, TL_stars.TL_starGiftUnique src) {
+        try {
+            final SerializedData out = new SerializedData(src.getObjectSize());
+            src.serializeToStream(out);
+            final SerializedData in = new SerializedData(out.toByteArray());
+            final TL_stars.StarGift copy = TL_stars.StarGift.TLdeserialize(in, in.readInt32(false), false);
+            if (copy instanceof TL_stars.TL_starGiftUnique) {
+                final TL_stars.TL_starGiftUnique u = (TL_stars.TL_starGiftUnique) copy;
+                final long self = UserConfig.getInstance(account).getClientUserId();
+                final long ownerId = dialogId > 0 ? dialogId : self;
+                final TLRPC.TL_peerUser owner = new TLRPC.TL_peerUser();
+                owner.user_id = ownerId;
+                u.owner_id = owner;
+                u.flags |= 1;
+                u.owner_name = null;
+                u.resell_amount = null;
+                u.resale_ton_only = false;
+                return u;
+            }
+        } catch (Throwable ignore) {
+        }
+        return src;
+    }
+
     /** Кладёт уже полученный NFT в кеш, чтобы он сразу показался в профиле. */
     public static void put(String slug, TL_stars.TL_starGiftUnique gift) {
         if (slug != null && gift != null) cache.put(slug.toLowerCase(), gift);
@@ -117,7 +147,8 @@ public class LazerNftCache {
         final List<String> slugs = slugsFor(account, dialogId, again);
         for (int i = 0; i < slugs.size(); i++) {
             final String slug = slugs.get(i);
-            final TL_stars.TL_starGiftUnique unique = getCached(slug);
+            final TL_stars.TL_starGiftUnique cachedGift = getCached(slug);
+            final TL_stars.TL_starGiftUnique unique = cachedGift == null ? null : owned(account, dialogId, cachedGift);
             if (unique == null) {
                 load(account, slug, loaded -> {
                     if (loaded != null && again != null) again.run();

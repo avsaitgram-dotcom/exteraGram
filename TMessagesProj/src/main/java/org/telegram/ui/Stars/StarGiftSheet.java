@@ -7998,7 +7998,12 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
         // LAZERGRAM: маркет открыт из вкладки @LAZERGRAM - покупаем только за локальный баланс
         if (org.telegram.ui.Gifts.LazerGiftShop.localMode && slugStarGift != null && resale) {
-            org.telegram.ui.Gifts.LazerGiftShop.confirmNft(getContext(), currentAccount, to, gift, getBulletinFactory(), this::dismiss);
+            org.telegram.ui.Gifts.LazerGiftShop.confirmNft(getContext(), currentAccount, to, gift, getBulletinFactory(), () -> {
+                if (boughtGift != null) {
+                    boughtGift.onBoughtGift(gift, to, false);
+                }
+                dismiss();
+            });
             return;
         }
 
