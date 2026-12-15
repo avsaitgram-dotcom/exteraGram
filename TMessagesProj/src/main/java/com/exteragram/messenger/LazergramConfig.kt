@@ -114,7 +114,24 @@ fun lazerRemoveNftSlug(index: Int) {
 fun lazerGiftedSlugs(dialogId: Long): List<String> =
     lazerGiftedRaw.split('\n').mapNotNull { line ->
         val p = line.split('\t')
-        if (p.size == 2 && p[0] == dialogId.toString() && p[1].isNotBlank()) p[1].trim() else null
+        if (p.size == 2 && p[0] == dialogId.toString() && p[1].isNotBlank() && !p[1].startsWith("g:")) p[1].trim() else null
+    }
+
+/** NFT "подарен" в чужой профиль (визуально). */
+fun lazerAddGifted(dialogId: Long, slug: String) {
+    if (lazerGiftedSlugs(dialogId).any { it.equals(slug, ignoreCase = true) }) return
+    lazerGiftedRaw = (lazerGiftedRaw.split('\n').filter { it.isNotBlank() } + "$dialogId\t$slug").joinToString("\n")
+}
+
+/** Обычный подарок из каталога "подарен" в чужой профиль (визуально). В строке хранится как g:<id>. */
+fun lazerAddGiftedGift(dialogId: Long, giftId: Long) {
+    lazerGiftedRaw = (lazerGiftedRaw.split('\n').filter { it.isNotBlank() } + "$dialogId\tg:$giftId").joinToString("\n")
+}
+
+fun lazerGiftedGiftIds(dialogId: Long): List<Long> =
+    lazerGiftedRaw.split('\n').mapNotNull { line ->
+        val p = line.split('\t')
+        if (p.size == 2 && p[0] == dialogId.toString() && p[1].startsWith("g:")) p[1].substring(2).toLongOrNull() else null
     }
 
 /** Принимает ссылку t.me/nft/PlushPepe-1234 или просто PlushPepe-1234. Возвращает слаг или null. */
@@ -129,8 +146,42 @@ fun lazerNormalizeSlug(input: String): String? {
 fun lazerFormatTon(nano: Long): String =
     BigDecimal(nano).movePointLeft(9).stripTrailingZeros().toPlainString()
 
-/** Подпись под визуальным юзернеймом: без настоящих юзернеймов, чтобы они не просвечивали. */
-fun lazerUsernameValue(value: CharSequence?): CharSequence = LocaleController.getString(R.string.Username)
+/** Подпись под визуальным юзернеймом: без настоящих юзернеймов, чтобы они не просвечивали, но с добавленными визуальными. */
+fun lazerUsernameValue(value: CharSequence?): CharSequence {
+    val base = LocaleController.getString(R.string.Username)
+    val extras = lazerExtraUsernames()
+    return if (extras.isEmpty()) base else base + " · ещё: " + extras.joinToString(", ") { "@$it" }
+}
+
+// ---- LAZERGRAM: цена визуального номера (только у +888) ----
+var lazerVisualPhonePrice by StringPref("")
+
+// ---- LAZERGRAM: много визуальных юзернеймов (основной хранится в lazerVisualUsername) ----
+var lazerUsernameExtras by StringPref("")
+
+fun lazerExtraUsernames(): List<String> =
+    lazerUsernameExtras.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+fun lazerAddExtraUsername(name: String) {
+    if (name.equals(lazerVisualUsername, ignoreCase = true) || lazerExtraUsernames().any { it.equals(name, ignoreCase = true) }) return
+    lazerUsernameExtras = (lazerExtraUsernames() + name).joinToString("\n")
+}
+
+fun lazerRemoveExtraUsername(index: Int) {
+    val list = lazerExtraUsernames().toMutableList()
+    if (index !in list.indices) return
+    list.removeAt(index)
+    lazerUsernameExtras = list.joinToString("\n")
+}
+
+/** Оценочная цена юзернейма в локальных TON по длине. */
+fun lazerUsernamePriceTon(name: String): Long = when (name.length) {
+    4 -> 12_000L
+    5 -> 1_500L
+    6 -> 300L
+    7 -> 80L
+    else -> 15L
+}
 
 // ---- LAZERGRAM: обычные подарки из каталога, "купленные" себе за локальные звёзды (только визуально) ----
 
