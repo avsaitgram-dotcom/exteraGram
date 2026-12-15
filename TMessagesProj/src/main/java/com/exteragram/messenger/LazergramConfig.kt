@@ -17,6 +17,10 @@ var lazerPremiumEffects by BooleanPref(true)
 var lazerVisualTelegramBadge by BooleanPref(false)
 var lazerVisualMajorBadge by BooleanPref(false)
 var lazerVisualFragmentBadge by BooleanPref(false)
+var lazerVisualLazergramBadge by BooleanPref(false)
+
+// LAZERGRAM demo wallet: virtual balances only; never connected to Telegram payments.
+var lazerVirtualGram by LongPref(0L)
 var lazerLocalStarsEnabled by BooleanPref(false)
 var lazerLocalStars by LongPref(0L)
 var lazerLocalTonEnabled by BooleanPref(false)
