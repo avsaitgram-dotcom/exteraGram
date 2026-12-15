@@ -9,9 +9,12 @@ package com.exteragram.messenger.preferences
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
-import android.widget.LinearLayout
 import com.exteragram.messenger.backup.PreferencesUtils
-import com.exteragram.messenger.lazerAddVisualNft
+import com.exteragram.messenger.lazerAddNftSlug
+import com.exteragram.messenger.lazerCardEnabled
+import com.exteragram.messenger.lazerNftSlugs
+import com.exteragram.messenger.lazerNormalizeSlug
+import com.exteragram.messenger.lazerRemoveNftSlug
 import com.exteragram.messenger.lazerLocalBadge
 import com.exteragram.messenger.lazerLocalPremium
 import com.exteragram.messenger.lazerLocalStars
@@ -21,8 +24,6 @@ import com.exteragram.messenger.lazerLocalTonNano
 import com.exteragram.messenger.lazerNormalizePhone
 import com.exteragram.messenger.lazerNormalizeUsername
 import com.exteragram.messenger.lazerPremiumEffects
-import com.exteragram.messenger.lazerRemoveVisualNft
-import com.exteragram.messenger.lazerVisualNftList
 import com.exteragram.messenger.lazerVisualPhone
 import com.exteragram.messenger.lazerVisualUsername
 import com.exteragram.messenger.plugins.PluginsController
@@ -30,7 +31,6 @@ import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.exteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.exteragram.messenger.utils.addIf
-import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.AlertDialog
@@ -55,7 +55,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         VISUAL_PHONE,
         VISUAL_USERNAME,
         ADD_NFT,
-        PRESET_NFT,
+        CARD,
         MY_NFTS,
         GENERAL,
         APPEARANCE,
@@ -91,9 +91,9 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader("Визуал: номер, юзернейм, NFT"))
         items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Виден только у тебя, не настоящий", searchable = false))
         items.add(uButton(LazerItem.VISUAL_USERNAME, "Визуальный юзернейм", value = lazerVisualUsername.ifEmpty { "не задан" }, subtext = "Любой, даже занятый. Виден только у тебя, не настоящий", searchable = false))
-        items.add(uButton(LazerItem.ADD_NFT, "Добавить свой NFT", searchable = false))
-        items.add(uButton(LazerItem.PRESET_NFT, "Добавить готовый NFT", searchable = false))
-        items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerVisualNftList().size.toString(), subtext = "Показываются возле аватарки, до 6 штук. Нажми, чтобы удалить", showDivider = false, searchable = false))
+        items.add(uButton(LazerItem.ADD_NFT, "Добавить NFT по ссылке", subtext = "Например t.me/nft/PlushPepe-1234. Настоящий NFT, но показывается только у тебя", searchable = false))
+        items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
+        items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Красивая карточка с твоим локальным балансом TON", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Разделы"))
@@ -172,9 +172,16 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     }
                 }
             }
-            LazerItem.ADD_NFT -> showAddNftDialog()
-            LazerItem.PRESET_NFT -> showPresetNftDialog()
+            LazerItem.ADD_NFT -> showTextDialog("Добавить NFT", "", "t.me/nft/PlushPepe-1234") { v ->
+                val slug = lazerNormalizeSlug(v)
+                if (slug == null) {
+                    showError("Нужна ссылка вида t.me/nft/PlushPepe-1234")
+                } else {
+                    lazerAddNftSlug(slug)
+                }
+            }
             LazerItem.MY_NFTS -> showMyNftsDialog()
+            LazerItem.CARD -> toggleBooleanSettingAndRefresh(item) { lazerCardEnabled = it }
 
             LazerItem.GENERAL -> presentFragment(GeneralPreferencesActivity())
             LazerItem.APPEARANCE -> presentFragment(AppearancePreferencesActivity())
@@ -213,67 +220,18 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             .show()
     }
 
-    private fun showAddNftDialog() {
-        val ctx = parentActivity ?: return
-        fun field(hint: String) = EditText(ctx).apply {
-            inputType = InputType.TYPE_CLASS_TEXT
-            setHint(hint)
-            setSingleLine()
-        }
-        val name = field("Название, например Plush Pepe")
-        val emoji = field("Эмодзи, например 🐸")
-        val color = field("Цвет #RRGGBB (можно пусто)")
-        val pad = AndroidUtilities.dp(20f)
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, AndroidUtilities.dp(8f), pad, 0)
-            addView(name)
-            addView(emoji)
-            addView(color)
-        }
-        AlertDialog.Builder(ctx)
-            .setTitle("Свой визуальный NFT")
-            .setView(box)
-            .setPositiveButton("Добавить") { _, _ ->
-                val title = name.text.toString().trim()
-                if (title.isEmpty()) {
-                    showError("Введи название NFT")
-                } else {
-                    lazerAddVisualNft(emoji.text.toString().trim(), title, color.text.toString().trim())
-                    refreshList()
-                }
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
-    }
-
-    private fun showPresetNftDialog() {
-        val ctx = parentActivity ?: return
-        val presets = arrayOf("🐸 Plush Pepe", "💎 Diamond Ring", "🦄 Unicorn", "🧸 Teddy Bear", "🚀 Rocket", "👑 Crown", "🔥 Flame", "🍀 Clover")
-        AlertDialog.Builder(ctx)
-            .setTitle("Готовый NFT")
-            .setItems(presets) { _, which ->
-                val p = presets[which]
-                val space = p.indexOf(' ')
-                lazerAddVisualNft(p.substring(0, space), p.substring(space + 1), "")
-                refreshList()
-            }
-            .setNegativeButton("Отмена", null)
-            .show()
-    }
-
     private fun showMyNftsDialog() {
         val ctx = parentActivity ?: return
-        val list = lazerVisualNftList()
+        val list = lazerNftSlugs()
         if (list.isEmpty()) {
             showError("NFT пока нет")
             return
         }
-        val names = Array<CharSequence>(list.size) { list[it][0] + " " + list[it][1] }
+        val names = Array<CharSequence>(list.size) { list[it] }
         AlertDialog.Builder(ctx)
             .setTitle("Нажми на NFT, чтобы удалить")
             .setItems(names) { _, which ->
-                lazerRemoveVisualNft(which)
+                lazerRemoveNftSlug(which)
                 refreshList()
             }
             .setNegativeButton("Закрыть", null)
