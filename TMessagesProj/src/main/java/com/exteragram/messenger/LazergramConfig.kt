@@ -12,6 +12,11 @@ import java.math.BigDecimal
 var lazerLocalPremium by BooleanPref(false)
 var lazerLocalBadge by BooleanPref(true)
 var lazerPremiumEffects by BooleanPref(true)
+
+// LAZERGRAM: локальные визуальные отметки профиля (не официальная верификация)
+var lazerVisualTelegramBadge by BooleanPref(false)
+var lazerVisualMajorBadge by BooleanPref(false)
+var lazerVisualFragmentBadge by BooleanPref(false)
 var lazerLocalStarsEnabled by BooleanPref(false)
 var lazerLocalStars by LongPref(0L)
 var lazerLocalTonEnabled by BooleanPref(false)
