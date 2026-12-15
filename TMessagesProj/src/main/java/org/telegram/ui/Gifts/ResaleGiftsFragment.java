@@ -1028,6 +1028,11 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             final StarGiftSheet sheet = new StarGiftSheet(getContext(), currentAccount, dialogId, resourceProvider);
             sheet.set(gift.slug, gift, list);
             sheet.setOnBoughtGift((boughtGift, dialogId, fragmentsImmediately) -> {
+                // LAZERGRAM: локальная покупка для себя - открываем "Избранное", там виден подарок
+                if (LazerGiftShop.localMode && dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
+                    lazerOpenSaved(boughtGift, fragmentsImmediately);
+                    return;
+                }
                 if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
                     list.gifts.remove(boughtGift);
                     updateList(false);
@@ -1087,6 +1092,29 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 }
             });
             showDialog(sheet);
+        }
+    }
+
+    private void lazerOpenSaved(TL_stars.TL_starGiftUnique boughtGift, boolean fragmentsImmediately) {
+        final long self = UserConfig.getInstance(currentAccount).getClientUserId();
+        LazerGiftShop.postToSaved(currentAccount, boughtGift);
+        final Bundle args = new Bundle();
+        args.putLong("user_id", self);
+        final ChatActivity chatActivity = new ChatActivity(args);
+        if (parentLayout != null && parentLayout.isSheet()) {
+            if (parentDialog instanceof BottomSheet && fragmentsImmediately) {
+                ((BottomSheet) parentDialog).skipDismissAnimation();
+            }
+            finishFragment();
+            BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
+            if (lastFragment != null) {
+                lastFragment.presentFragment(chatActivity, false, fragmentsImmediately);
+            }
+        } else {
+            presentFragment(chatActivity, true, fragmentsImmediately);
+        }
+        if (closeParentSheet != null) {
+            closeParentSheet.run(fragmentsImmediately);
         }
     }
 

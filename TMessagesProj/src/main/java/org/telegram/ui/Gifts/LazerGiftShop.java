@@ -6,11 +6,15 @@ import android.text.TextUtils;
 import com.exteragram.messenger.LazerConfig;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.utils.tlutils.AmountUtils;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Components.BulletinFactory;
@@ -181,5 +185,44 @@ public class LazerGiftShop {
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
+    }
+
+    /**
+     * Кладёт купленный NFT в "Избранное" как сообщение о подарке (только локально, на сервер не уходит).
+     * Сообщение пишется в базу, поэтому остаётся после перезапуска.
+     */
+    public static void postToSaved(int account, TL_stars.TL_starGiftUnique bought) {
+        try {
+            final long self = UserConfig.getInstance(account).getClientUserId();
+            final TL_stars.TL_starGiftUnique gift = LazerNftCache.owned(account, self, bought);
+
+            final TLRPC.TL_messageActionStarGiftUnique action = new TLRPC.TL_messageActionStarGiftUnique();
+            action.gift = gift;
+            action.saved = true;
+            action.name_hidden = true;
+            action.peer = MessagesController.getInstance(account).getPeer(self);
+            action.saved_id = gift.id;
+
+            final TLRPC.TL_messageService message = new TLRPC.TL_messageService();
+            message.id = UserConfig.getInstance(account).getNewMessageId();
+            message.local_id = message.id;
+            message.date = ConnectionsManager.getInstance(account).getCurrentTime();
+            message.dialog_id = self;
+            message.out = true;
+            message.unread = false;
+            message.from_id = MessagesController.getInstance(account).getPeer(self);
+            message.peer_id = MessagesController.getInstance(account).getPeer(self);
+            message.action = action;
+
+            final ArrayList<TLRPC.Message> toStore = new ArrayList<>();
+            toStore.add(message);
+            MessagesStorage.getInstance(account).putMessages(toStore, true, true, false, 0, 0, 0);
+
+            final ArrayList<MessageObject> objects = new ArrayList<>();
+            objects.add(new MessageObject(account, message, true, true));
+            MessagesController.getInstance(account).updateInterfaceWithMessages(self, objects, 0);
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        }
     }
 }
