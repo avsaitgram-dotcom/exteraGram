@@ -600,9 +600,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleView.setText(Emoji.replaceEmoji(UserObject.getUserName(user), titleView.getPaint().getFontMetricsInt(), false));
         final StringBuilder sb = new StringBuilder();
         if (user != null && !ExteraConfig.getHidePhoneNumber()) {
-            sb.append(PhoneFormat.getInstance().format("+" + user.phone));
+            final String lazerPhone = com.exteragram.messenger.LazerConfig.getLazerVisualPhone();
+            sb.append(lazerPhone.isEmpty() ? PhoneFormat.getInstance().format("+" + user.phone) : lazerPhone);
         }
-        final String username = UserObject.getPublicUsername(user);
+        final String lazerUsername = com.exteragram.messenger.LazerConfig.getLazerVisualUsername();
+        final String username = lazerUsername.isEmpty() ? UserObject.getPublicUsername(user) : lazerUsername;
         if (username != null) {
             if (!TextUtils.isEmpty(sb)) {
                 sb.append(" • ");

@@ -14469,6 +14469,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             text = LocaleController.getString(R.string.PhoneHidden);
                             phoneNumber = null;
                         }
+                        if (user != null && user.id == UserConfig.getInstance(currentAccount).getClientUserId() && !com.exteragram.messenger.LazerConfig.getLazerVisualPhone().isEmpty()) {
+                            text = com.exteragram.messenger.LazerConfig.getLazerVisualPhone();
+                            phoneNumber = text.replaceAll("\\D", "");
+                        }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), needsDivider);
                     } else if (position == idDcRow) {
