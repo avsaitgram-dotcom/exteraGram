@@ -42,38 +42,40 @@ jobs:
       - name: Prepare Gradle
         run: chmod +x ./gradlew
 
-      # Запасное зеркало Maven Central от Google. Если repo.maven.apache.org
-      # отвечает 429 (Too Many Requests), Gradle берёт файлы отсюда.
-      - name: Add Maven mirror fallback
+      # Plugin Portal нужен для Gradle-плагинов; Maven Central и зеркало — для зависимостей.
+      - name: Configure plugin and Maven repositories
         run: |
           mkdir -p "$HOME/.gradle/init.d"
-          cat > "$HOME/.gradle/init.d/mirror.gradle" <<'GRADLE'
-          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          cat > "$HOME/.gradle/init.d/plugin-repositories.gradle" <<'GRADLE'
+          def googleMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
           beforeSettings { settings ->
             settings.pluginManagement.repositories {
-              maven { url = mirrorUrl }
+              gradlePluginPortal()
+              mavenCentral()
+              maven { url = uri(googleMirror) }
             }
           }
+
           allprojects {
             buildscript.repositories {
-              maven { url = mirrorUrl }
+              gradlePluginPortal()
+              mavenCentral()
+              maven { url = uri(googleMirror) }
             }
             repositories {
-              maven { url = mirrorUrl }
+              mavenCentral()
+              maven { url = uri(googleMirror) }
             }
           }
           GRADLE
 
-      - name: Verify submodule
+      - name: Verify required submodule
         run: |
-          test -f TMessagesProj/lib/jlatexmath/build.gradle || test -d TMessagesProj/lib/jlatexmath
+          test -d TMessagesProj/lib/jlatexmath
           git submodule status
 
-      # До 4 попыток. Уже скачанное Gradle сохраняет, поэтому каждая
-      # следующая попытка докачивает только то, что не получилось.
       - name: Build LAZERGRAM
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           for attempt in 1 2 3 4; do
             echo "=== Build attempt $attempt ==="
@@ -87,11 +89,11 @@ jobs:
             fi
             echo "Attempt $attempt failed"
             if [ "$attempt" -lt 4 ]; then
-              echo "Waiting 90s before retry..."
-              sleep 90
+              echo "Waiting 60 seconds before retry..."
+              sleep 60
             fi
           done
-          echo "All attempts failed"
+          echo "All build attempts failed"
           exit 1
 
       - name: Upload APK
