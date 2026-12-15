@@ -3764,6 +3764,26 @@ public class StarsController {
                         gifts.clear();
                     }
                     gifts.addAll(rez.gifts);
+                    // LAZERGRAM: визуальные NFT (свои, подаренные и пришедшие с сервера синхронизации) во вкладке "Подарки"
+                    if (first && craftingGiftId == 0 && !isCollection && isInclude_unique() && isInclude_displayed()) {
+                        final ArrayList<TL_stars.SavedStarGift> visual = LazerNftCache.savedGifts(currentAccount, dialogId, () -> invalidate(true));
+                        int added = 0;
+                        for (int vi = visual.size() - 1; vi >= 0; vi--) {
+                            final TL_stars.SavedStarGift v = visual.get(vi);
+                            boolean exists = false;
+                            for (TL_stars.SavedStarGift g : gifts) {
+                                if (g.gift != null && v.gift != null && g.gift.id == v.gift.id) {
+                                    exists = true;
+                                    break;
+                                }
+                            }
+                            if (!exists) {
+                                gifts.add(0, v);
+                                added++;
+                            }
+                        }
+                        rez.count += added;
+                    }
                     lastOffset = rez.next_offset;
                     totalCount = rez.count;
                     chat_notifications_enabled = (rez.flags & 2) != 0 ? rez.chat_notifications_enabled : null;
