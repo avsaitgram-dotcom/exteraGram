@@ -125,6 +125,8 @@ androidComponents {
             libsDir.set(layout.buildDirectory.dir("generated/plugins/analyzer/${variant.name}/jniLibs"))
             assetsDir.set(layout.buildDirectory.dir("generated/plugins/analyzer/${variant.name}/assets"))
             outputs.upToDateWhen { false }
+            // LAZERGRAM: анализатор плагинов необязателен, не валим всю сборку, если GitHub недоступен
+            ignoreExitValue = true
             commandLine(*(buildPythonCommand + ["$rootDir/Tools/download_analyzer.py", libsDir.get().asFile.absolutePath, assetsDir.get().asFile.absolutePath, isBeta ? "1" : "0", abiList]))
         }
         variant.sources.jniLibs?.addGeneratedSourceDirectory(analyzerTask, { it.libsDir })
