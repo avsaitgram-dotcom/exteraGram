@@ -107,12 +107,14 @@ android {
         }
 
         // Obtain your own keys at: https://core.telegram.org/api/obtaining_api_id
-        buildConfigField 'int', 'APP_ID', localProperties.getProperty("APP_ID")
-        buildConfigField 'String', 'APP_HASH', localProperties.getProperty("APP_HASH")
+        // Defaults keep CI builds working when API_KEYS is not present.
+        // Replace these with your own values for a functional Telegram client.
+        buildConfigField 'int', 'APP_ID', (localProperties.getProperty('APP_ID') ?: '123456').trim()
+        buildConfigField 'String', 'APP_HASH', (localProperties.getProperty('APP_HASH') ?: '"REPLACE_WITH_YOUR_APP_HASH"').trim()
         buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
 
         // Google Console: https://console.cloud.google.com/google/maps-apis/credentials
-        resValue 'string', 'MAPS_V2_API', localProperties.getProperty("MAPS_V2_API")
+        resValue 'string', 'MAPS_V2_API', (localProperties.getProperty('MAPS_V2_API') ?: '').trim()
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
         multiDexEnabled = true
