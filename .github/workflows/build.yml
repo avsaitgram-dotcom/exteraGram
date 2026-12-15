@@ -1,4 +1,3 @@
-
 name: LAZERGRAM Fast Build
 
 on:
@@ -13,7 +12,7 @@ permissions:
 
 concurrency:
   group: lazergram-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -26,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -43,13 +42,57 @@ jobs:
       - name: Prepare Gradle
         run: chmod +x ./gradlew
 
+      # Запасное зеркало Maven Central от Google. Если repo.maven.apache.org
+      # отвечает 429 (Too Many Requests), Gradle берёт файлы отсюда.
+      - name: Add Maven mirror fallback
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/mirror.gradle" <<'GRADLE'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = mirrorUrl }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url = mirrorUrl }
+            }
+            repositories {
+              maven { url = mirrorUrl }
+            }
+          }
+          GRADLE
+
       - name: Verify submodule
         run: |
           test -f TMessagesProj/lib/jlatexmath/build.gradle || test -d TMessagesProj/lib/jlatexmath
           git submodule status
 
+      # До 4 попыток. Уже скачанное Gradle сохраняет, поэтому каждая
+      # следующая попытка докачивает только то, что не получилось.
       - name: Build LAZERGRAM
-        run: ./gradlew :TMessagesProj:assembleFullArm64Debug --no-daemon --stacktrace --build-cache --max-workers=2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "=== Build attempt $attempt ==="
+            if ./gradlew :TMessagesProj:assembleFullArm64Debug \
+                --no-daemon --stacktrace --build-cache --max-workers=2 \
+                -Dorg.gradle.internal.repository.max.retries=6 \
+                -Dorg.gradle.internal.repository.initial.backoff=2000 \
+                -Dorg.gradle.internal.http.connectionTimeout=60000 \
+                -Dorg.gradle.internal.http.socketTimeout=120000; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed"
+            if [ "$attempt" -lt 4 ]; then
+              echo "Waiting 90s before retry..."
+              sleep 90
+            fi
+          done
+          echo "All attempts failed"
+          exit 1
 
       - name: Upload APK
         if: success()
