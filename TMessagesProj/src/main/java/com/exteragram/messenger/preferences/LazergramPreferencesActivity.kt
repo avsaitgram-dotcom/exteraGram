@@ -51,12 +51,14 @@ import java.util.ArrayList
 class LazergramPreferencesActivity : BasePreferencesActivity() {
 
     enum class LazerItem {
+        MY_MONEY,
         LOCAL_PREMIUM,
         LOCAL_BADGE,
         PREMIUM_EFFECTS,
         VISUAL_BADGE_TELEGRAM,
         VISUAL_BADGE_MAJOR,
         VISUAL_BADGE_FRAGMENT,
+        VISUAL_BADGE_LAZERGRAM,
         LOCAL_STARS_ENABLED,
         LOCAL_STARS_AMOUNT,
         SPEND_STARS,
@@ -88,6 +90,10 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun tonText(): String = BigDecimal(lazerLocalTonNano).movePointLeft(9).stripTrailingZeros().toPlainString()
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(UItem.asHeader("LAZERGRAM"))
+        items.add(uButton(LazerItem.MY_MONEY, "Мои деньги", subtext = "Виртуальные GRAM и Stars · тестовая карта", searchable = false))
+        items.add(UItem.asShadow())
+
         items.add(UItem.asHeader("LAZERGRAM Premium"))
         items.add(uCheck(LazerItem.LOCAL_PREMIUM, "Локальный Premium", lazerLocalPremium, "Только на этом устройстве, серверный статус не меняется", searchable = false))
         items.add(uCheck(LazerItem.LOCAL_BADGE, "Локальный значок", lazerLocalBadge, searchable = false))
@@ -98,6 +104,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(LazerItem.VISUAL_BADGE_TELEGRAM, "Отметка Telegram", lazerVisualTelegramBadge, "Только визуальный значок LAZERGRAM, не официальная верификация", searchable = false))
         items.add(uCheck(LazerItem.VISUAL_BADGE_MAJOR, "Отметка Major", lazerVisualMajorBadge, "Только визуальный значок LAZERGRAM", searchable = false))
         items.add(uCheck(LazerItem.VISUAL_BADGE_FRAGMENT, "Отметка Fragment", lazerVisualFragmentBadge, "Только визуальный значок LAZERGRAM", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_LAZERGRAM, "Отметка LAZERGRAM", lazerVisualLazergramBadge, "Собственная визуальная отметка LAZERGRAM", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Локальные звёзды и TON"))
@@ -141,6 +148,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id <= 0 || item.id > LazerItem.entries.size) return
         when (LazerItem.entries[item.id - 1]) {
+            LazerItem.MY_MONEY -> presentFragment(LazergramMoneyActivity())
             LazerItem.LOCAL_PREMIUM -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalPremium = it
                 messagesController.updatePremium(userConfig.isPremium)
@@ -151,6 +159,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.VISUAL_BADGE_TELEGRAM -> toggleBooleanSettingAndRefresh(item) { lazerVisualTelegramBadge = it }
             LazerItem.VISUAL_BADGE_MAJOR -> toggleBooleanSettingAndRefresh(item) { lazerVisualMajorBadge = it }
             LazerItem.VISUAL_BADGE_FRAGMENT -> toggleBooleanSettingAndRefresh(item) { lazerVisualFragmentBadge = it }
+            LazerItem.VISUAL_BADGE_LAZERGRAM -> toggleBooleanSettingAndRefresh(item) { lazerVisualLazergramBadge = it }
 
             LazerItem.LOCAL_STARS_ENABLED -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalStarsEnabled = it
