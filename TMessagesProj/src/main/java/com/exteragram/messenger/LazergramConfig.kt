@@ -146,3 +146,6 @@ fun lazerAddOwnedGift(giftId: Long) {
     lazerOwnedGiftsRaw = (list + giftId).joinToString("\n")
 }
 
+/** Адрес на визуальной карточке. Намеренно НЕ настоящий адрес TON: на него нельзя отправить деньги. */
+fun lazerCardAddress(): String = "LAZERGRAMVISUALONLYNOTAREALWALLETADDRESS0000AAAA"
+
