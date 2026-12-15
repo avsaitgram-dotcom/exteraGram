@@ -5,6 +5,9 @@ package com.exteragram.messenger
 import com.exteragram.messenger.config.BooleanPref
 import com.exteragram.messenger.config.LongPref
 import com.exteragram.messenger.config.StringPref
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.R
+import java.math.BigDecimal
 
 var lazerLocalPremium by BooleanPref(false)
 var lazerLocalBadge by BooleanPref(true)
@@ -77,3 +80,55 @@ fun lazerNormalizeUsername(input: String): String? {
     val u = input.trim().removePrefix("@")
     return if (Regex("^[A-Za-z][A-Za-z0-9_]{3,31}$").matches(u)) u else null
 }
+
+// ---- LAZERGRAM: настоящие NFT по ссылке, только визуально (видны только на этом устройстве) ----
+
+/** Карточка GRAM в профиле. */
+var lazerCardEnabled by BooleanPref(false)
+
+/** Синхронизация с чужим сервером. Пусто = выключена, в настройках не показывается. */
+var lazerSyncUrl by StringPref("")
+var lazerSyncKey by StringPref("")
+
+// одна строка = один слаг NFT, например PlushPepe-1234
+var lazerNftSlugsRaw by StringPref("")
+// одна строка = "id диалога<TAB>слаг": NFT, "подаренные" в чужие профили (тоже визуально)
+var lazerGiftedRaw by StringPref("")
+
+fun lazerNftSlugs(): List<String> =
+    lazerNftSlugsRaw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+fun lazerAddNftSlug(slug: String) {
+    val list = lazerNftSlugs()
+    if (list.any { it.equals(slug, ignoreCase = true) }) return
+    lazerNftSlugsRaw = (list + slug).joinToString("\n")
+}
+
+fun lazerRemoveNftSlug(index: Int) {
+    val list = lazerNftSlugs().toMutableList()
+    if (index !in list.indices) return
+    list.removeAt(index)
+    lazerNftSlugsRaw = list.joinToString("\n")
+}
+
+fun lazerGiftedSlugs(dialogId: Long): List<String> =
+    lazerGiftedRaw.split('\n').mapNotNull { line ->
+        val p = line.split('\t')
+        if (p.size == 2 && p[0] == dialogId.toString() && p[1].isNotBlank()) p[1].trim() else null
+    }
+
+/** Принимает ссылку t.me/nft/PlushPepe-1234 или просто PlushPepe-1234. Возвращает слаг или null. */
+fun lazerNormalizeSlug(input: String): String? {
+    var v = input.trim()
+    v = v.substringBefore('?').substringBefore('#').trimEnd('/')
+    if (v.contains("/")) v = v.substringAfterLast('/')
+    return if (Regex("^[A-Za-z0-9_]+-[0-9]+$").matches(v)) v else null
+}
+
+/** Баланс TON из нанотонов в обычный вид: 1500000000 -> 1.5 */
+fun lazerFormatTon(nano: Long): String =
+    BigDecimal(nano).movePointLeft(9).stripTrailingZeros().toPlainString()
+
+/** Подпись под визуальным юзернеймом: без настоящих юзернеймов, чтобы они не просвечивали. */
+fun lazerUsernameValue(value: CharSequence?): CharSequence = LocaleController.getString(R.string.Username)
+
