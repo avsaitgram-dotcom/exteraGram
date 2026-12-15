@@ -83,6 +83,34 @@ public class LazerNftCache {
         return out;
     }
 
+    /** Обычные (не NFT) подарки каталога, которые "есть" у dialogId: свои или подаренные мной. */
+    public static List<Long> regularIdsFor(int account, long dialogId) {
+        final long self = UserConfig.getInstance(account).getClientUserId();
+        if (dialogId == 0 || dialogId == self) {
+            return LazerConfig.lazerOwnedGiftIds();
+        }
+        return LazerConfig.lazerGiftedGiftIds(dialogId);
+    }
+
+    /** Сколько визуальных подарков (NFT и обычных) показывать в профиле dialogId. */
+    public static int visualCount(int account, long dialogId) {
+        return slugsFor(account, dialogId, null).size() + regularIdsFor(account, dialogId).size();
+    }
+
+    /** Если визуальные подарки есть, а настоящих нет, вкладка "Подарки" в профиле не показывалась бы. Поднимаем счётчик. */
+    public static void bumpGiftsCount(int account, org.telegram.tgnet.TLRPC.UserFull userFull) {
+        if (userFull == null) return;
+        final int visual = visualCount(account, userFull.id);
+        if (visual > userFull.stargifts_count) {
+            userFull.stargifts_count = visual;
+        }
+    }
+
+    /** Кладёт уже полученный NFT в кеш, чтобы он сразу показался в профиле. */
+    public static void put(String slug, TL_stars.TL_starGiftUnique gift) {
+        if (slug != null && gift != null) cache.put(slug.toLowerCase(), gift);
+    }
+
     /** Визуальные записи для вкладки "Подарки" профиля. Ещё не загруженные NFT подгружаются, потом вызывается again. */
     public static ArrayList<TL_stars.SavedStarGift> savedGifts(int account, long dialogId, Runnable again) {
         final ArrayList<TL_stars.SavedStarGift> out = new ArrayList<>();
@@ -104,10 +132,10 @@ public class LazerNftCache {
             saved.flags |= 2048;
             out.add(saved);
         }
-        if (dialogId == 0 || dialogId == UserConfig.getInstance(account).getClientUserId()) {
+        {
             final StarsController stars = StarsController.getInstance(account);
             stars.loadStarGifts();
-            final List<Long> owned = LazerConfig.lazerOwnedGiftIds();
+            final List<Long> owned = regularIdsFor(account, dialogId);
             for (int i = 0; i < owned.size(); i++) {
                 final long giftId = owned.get(i);
                 TL_stars.StarGift found = null;
