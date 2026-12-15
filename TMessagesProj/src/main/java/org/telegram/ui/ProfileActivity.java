@@ -2381,6 +2381,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 getMediaDataController().loadBotInfo(user.id, user.id, true, classGuid);
             }
             userInfo = getMessagesController().getUserFull(userId);
+            org.telegram.ui.Stars.LazerNftCache.bumpGiftsCount(currentAccount, userInfo);
             getMessagesController().loadFullUser(getMessagesController().getUser(userId), classGuid, true);
             participantsMap = null;
 
@@ -9968,6 +9969,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             final long uid = (Long) args[0];
             if (uid == userId) {
                 userInfo = (TLRPC.UserFull) args[1];
+                org.telegram.ui.Stars.LazerNftCache.bumpGiftsCount(currentAccount, userInfo);
                 if (ratingView != null) {
                     ratingView.set(userInfo.stars_rating);
                 }
@@ -11252,6 +11254,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ProfileBirthdayEffect.BirthdayEffectFetcher birthdayAssetsFetcher
     ) {
         userInfo = value;
+        org.telegram.ui.Stars.LazerNftCache.bumpGiftsCount(currentAccount, userInfo);
         if (ratingView != null) {
             ratingView.set(userInfo.stars_rating);
         }
@@ -14487,7 +14490,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = text.replaceAll("\\D", "");
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
-                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), needsDivider);
+                        CharSequence lazerPhoneValue = LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile);
+                        if (user != null && user.id == UserConfig.getInstance(currentAccount).getClientUserId() && isFragmentPhoneNumber
+                                && !com.exteragram.messenger.LazerConfig.getLazerVisualPhone().isEmpty()
+                                && !com.exteragram.messenger.LazerConfig.getLazerVisualPhonePrice().isEmpty()) {
+                            lazerPhoneValue = lazerPhoneValue + " · " + com.exteragram.messenger.LazerConfig.getLazerVisualPhonePrice() + " TON";
+                        }
+                        detailCell.setTextAndValue(text, lazerPhoneValue, needsDivider);
                     } else if (position == idDcRow) {
                         long id = 0;
                         String dc = "";
