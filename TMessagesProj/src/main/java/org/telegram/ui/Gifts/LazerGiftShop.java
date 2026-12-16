@@ -18,6 +18,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Stars.LazerGiftMessages;
 import org.telegram.ui.Stars.LazerNftCache;
 
 import java.math.BigDecimal;
@@ -178,6 +179,7 @@ public class LazerGiftShop {
                         LazerConfig.lazerAddNftSlug(u.slug);
                     } else {
                         LazerConfig.lazerAddGifted(dialogId, u.slug);
+                        LazerGiftMessages.sendNft(account, dialogId, u);
                     }
                     balanceChanged(account);
                     bulletins.createSimpleBulletin(R.raw.contact_check, "NFT куплен (визуально)").show();
