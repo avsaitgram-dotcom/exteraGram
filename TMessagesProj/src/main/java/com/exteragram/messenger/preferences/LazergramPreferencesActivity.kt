@@ -50,7 +50,6 @@ import java.util.ArrayList
 class LazergramPreferencesActivity : BasePreferencesActivity() {
 
     enum class LazerItem {
-        MY_MONEY,
         LOCAL_PREMIUM,
         LOCAL_BADGE,
         PREMIUM_EFFECTS,
