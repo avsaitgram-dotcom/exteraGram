@@ -6804,8 +6804,21 @@ public class MessagesController extends BaseController implements NotificationCe
         if (id == 0) {
             return UserConfig.getInstance(currentAccount).getCurrentUser();
         }
-        return users.get(id);
+        final TLRPC.User lazerUser = users.get(id);
+        if (lazerUser != null && id == UserConfig.getInstance(currentAccount).getClientUserId()) {
+            // LAZERGRAM: визуальная отметка Telegram рядом с моим ником, только на этом устройстве
+            if (com.exteragram.messenger.LazerConfig.getLazerVisualTelegramBadge()) {
+                lazerUser.verified = true;
+                lazerBadgeForced = true;
+            } else if (lazerBadgeForced) {
+                lazerUser.verified = false;
+                lazerBadgeForced = false;
+            }
+        }
+        return lazerUser;
     }
+
+    private boolean lazerBadgeForced;
 
     public TLObject getUserOrChat(long dialogId) {
         if (users.containsKey(dialogId)) {
