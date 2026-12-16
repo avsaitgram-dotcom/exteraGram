@@ -1569,6 +1569,8 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public MessagesController(int num) {
         super(num);
+        // LAZERGRAM: ловим сообщения-подарки NFT от других пользователей мода
+        NotificationCenter.getInstance(num).addObserver(new org.telegram.ui.Stars.LazerGiftMessages(num), NotificationCenter.didReceiveNewMessages);
         ImageLoader.getInstance();
         getMessagesStorage();
         getLocationController();
