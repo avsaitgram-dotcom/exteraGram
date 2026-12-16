@@ -42,26 +42,19 @@ jobs:
       - name: Prepare Gradle
         run: chmod +x ./gradlew
 
-      # Запасное зеркало Maven Central от Google на случай ошибки 429.
-      - name: Add Maven mirror fallback
+      # Ключи Telegram API. Без них приложение соберётся, но войти в аккаунт не получится.
+      # Добавь секреты APP_ID и APP_HASH: Settings -> Secrets and variables -> Actions.
+      - name: Write API keys
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
         run: |
-          mkdir -p "$HOME/.gradle/init.d"
-          cat > "$HOME/.gradle/init.d/mirror.gradle" <<'GRADLE'
-          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
-          beforeSettings { settings ->
-            settings.pluginManagement.repositories {
-              maven { url = mirrorUrl }
-            }
-          }
-          allprojects {
-            buildscript.repositories {
-              maven { url = mirrorUrl }
-            }
-            repositories {
-              maven { url = mirrorUrl }
-            }
-          }
-          GRADLE
+          if [ -n "$APP_ID" ] && [ -n "$APP_HASH" ]; then
+            printf 'APP_ID=%s\nAPP_HASH="%s"\n' "$APP_ID" "$APP_HASH" > API_KEYS
+            echo "API_KEYS written"
+          else
+            echo "APP_ID / APP_HASH secrets not set: build will use placeholder keys"
+          fi
 
       - name: Verify submodule
         run: |
@@ -88,7 +81,7 @@ jobs:
             fi
             echo "Attempt $attempt failed"
             if [ "$attempt" -lt 3 ]; then
-              sleep 60
+              sleep 90
             fi
           done
           exit 1
