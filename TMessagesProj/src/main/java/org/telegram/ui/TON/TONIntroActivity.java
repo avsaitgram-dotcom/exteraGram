@@ -330,7 +330,7 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
             buyButton.setRound();
             buyButton.setText(getString(R.string.TopUpViaFragment), false);
             buyButton.setOnClickListener(v -> {
-                Browser.openUrlInSystemBrowser(getContext(), getString(R.string.TopUpViaFragmentLink));
+                org.telegram.ui.Stars.LazerPayDialog.topUpGram(getContext(), currentAccount);
             });
             oneButtonsLayout.addView(buyButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.FILL));
         }
@@ -350,7 +350,7 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
         ssb.append(getString(R.string.TonTopUp));
         topUpButton.setText(ssb, false);
         topUpButton.setOnClickListener(v -> {
-            Browser.openUrlInSystemBrowser(getContext(), getString(R.string.TopUpViaFragmentLink));
+            org.telegram.ui.Stars.LazerPayDialog.topUpGram(getContext(), currentAccount);
         });
         if (allowTopUp) {
             twoButtonsLayout.addView(topUpButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 1, 0, 0, 8, 0));
@@ -875,7 +875,7 @@ public class TONIntroActivity extends GradientHeaderActivity implements Notifica
             if (canToUpFragment || allowTopUp()) {
                 topUpButton.setText(getString(R.string.TopUpViaFragment), false);
                 topUpButton.setOnClickListener(v -> {
-                    Browser.openUrlInSystemBrowser(getContext(), getString(R.string.TopUpViaFragmentLink));
+                    org.telegram.ui.Stars.LazerPayDialog.topUpGram(getContext(), currentAccount);
                 });
             } else {
                 topUpButton.setText(getString(R.string.Close), false);
