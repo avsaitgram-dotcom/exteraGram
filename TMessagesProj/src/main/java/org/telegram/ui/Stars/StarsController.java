@@ -808,6 +808,14 @@ public class StarsController {
             return;
         }
 
+        // LAZERGRAM: покупка звёзд только тестовой картой, пополняется локальный баланс
+        if (!ton && com.exteragram.messenger.LazerConfig.getLazerLocalStarsEnabled()) {
+            LazerPayDialog.buyStars(activity, currentAccount, option.stars, () -> {
+                if (whenDone != null) whenDone.run(true, null);
+            });
+            return;
+        }
+
         if (!MessagesController.getInstance(currentAccount).starsPurchaseAvailable()) {
             BaseFragment lastFragment = LaunchActivity.getLastFragment();
             if (lastFragment != null && lastFragment.getContext() != null) {
