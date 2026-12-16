@@ -158,6 +158,10 @@ android {
         }
     }
 
+    // LAZERGRAM: если ключа подписи нет в проекте, подписываем стандартным debug-ключом
+    def hasReleaseKey = file("config/exteraGram.jks").exists() &&
+            localProperties.getProperty("SIGNING_KEY_STORE_PASSWORD") != null
+
     signingConfigs {
         release {
             storeFile file("config/exteraGram.jks")
@@ -181,7 +185,7 @@ android {
         debug {
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
@@ -194,7 +198,7 @@ android {
 
         release {
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
@@ -299,7 +303,7 @@ androidComponents {
         def baseVersionCode = android.defaultConfig.versionCode
 
         variant.outputs.each { output ->
-            output.outputFileName.set("exteraGram-${appTypeFlavorName}-${buildTypePrefix}${abi}-${formattedDate}.apk")
+            output.outputFileName.set("LAZERGRAM-${appTypeFlavorName}-${buildTypePrefix}${abi}-${formattedDate}.apk")
             output.versionCode.set(baseVersionCode * (isPmBuild == "true" ? 100 : 10) + abiVersionCode)
         }
     }
