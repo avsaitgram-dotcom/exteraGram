@@ -33,6 +33,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Нужен для задачи packagePluginAnalyzer (Gradle запускает именно python3.11).
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
