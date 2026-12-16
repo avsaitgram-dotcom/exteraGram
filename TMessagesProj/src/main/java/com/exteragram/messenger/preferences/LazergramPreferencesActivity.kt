@@ -89,10 +89,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         BigDecimal(lazerLocalTonNano).movePointLeft(9).stripTrailingZeros().toPlainString()
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asHeader("LAZERGRAM"))
-        items.add(uButton(LazerItem.MY_MONEY, "Мои деньги", subtext = "Виртуальные GRAM и Stars · тестовая карта", searchable = false))
-        items.add(UItem.asShadow())
-
         items.add(UItem.asHeader("LAZERGRAM Premium"))
         items.add(uCheck(LazerItem.LOCAL_PREMIUM, "Локальный Premium", lazerLocalPremium, "Только на этом устройстве, серверный статус не меняется", searchable = false))
         items.add(uCheck(LazerItem.LOCAL_BADGE, "Локальный значок", lazerLocalBadge, searchable = false))
@@ -147,8 +143,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         if (item.id <= 0 || item.id > LazerItem.entries.size) return
 
         when (LazerItem.entries[item.id - 1]) {
-            LazerItem.MY_MONEY -> presentFragment(LazergramMoneyActivity())
-
             LazerItem.LOCAL_PREMIUM -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalPremium = it
                 messagesController.updatePremium(userConfig.isPremium)
