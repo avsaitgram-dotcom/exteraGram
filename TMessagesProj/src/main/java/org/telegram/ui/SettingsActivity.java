@@ -880,6 +880,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        items.add(SettingCell.Factory.of(40, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, "Мои деньги"));
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
@@ -1024,6 +1025,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new LanguageSelectActivity());
                 break;
 
+            case 40:
+                presentSettingFragment(new com.exteragram.messenger.preferences.LazergramMoneyActivity());
+                break;
             case 11:
                 presentSettingFragment(new PremiumPreviewFragment("settings"));
                 break;
