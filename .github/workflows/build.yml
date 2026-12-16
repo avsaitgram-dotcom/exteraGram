@@ -42,59 +42,85 @@ jobs:
       - name: Prepare Gradle
         run: chmod +x ./gradlew
 
-      # Plugin Portal нужен для Gradle-плагинов; Maven Central и зеркало — для зависимостей.
-      - name: Configure plugin and Maven repositories
+      # Запасное зеркало Maven Central от Google на случай ошибки 429.
+      - name: Add Maven mirror fallback
         run: |
           mkdir -p "$HOME/.gradle/init.d"
-          cat > "$HOME/.gradle/init.d/plugin-repositories.gradle" <<'GRADLE'
-          def googleMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-
+          cat > "$HOME/.gradle/init.d/mirror.gradle" <<'GRADLE'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
           beforeSettings { settings ->
             settings.pluginManagement.repositories {
-              gradlePluginPortal()
-              mavenCentral()
-              maven { url = uri(googleMirror) }
+              maven { url = mirrorUrl }
             }
           }
-
           allprojects {
             buildscript.repositories {
-              gradlePluginPortal()
-              mavenCentral()
-              maven { url = uri(googleMirror) }
+              maven { url = mirrorUrl }
             }
             repositories {
-              mavenCentral()
-              maven { url = uri(googleMirror) }
+              maven { url = mirrorUrl }
             }
           }
           GRADLE
 
-      - name: Verify required submodule
+      - name: Verify submodule
         run: |
-          test -d TMessagesProj/lib/jlatexmath
+          test -f TMessagesProj/lib/jlatexmath/build.gradle || test -d TMessagesProj/lib/jlatexmath
           git submodule status
 
+      # До 3 попыток. Лог каждой попытки пишется в файл build-N.log.
       - name: Build LAZERGRAM
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for attempt in 1 2 3 4; do
+          set +e
+          for attempt in 1 2 3; do
             echo "=== Build attempt $attempt ==="
-            if ./gradlew :TMessagesProj:assembleFullArm64Debug \
-                --no-daemon --stacktrace --build-cache --max-workers=2 \
-                -Dorg.gradle.internal.repository.max.retries=6 \
-                -Dorg.gradle.internal.repository.initial.backoff=2000 \
-                -Dorg.gradle.internal.http.connectionTimeout=60000 \
-                -Dorg.gradle.internal.http.socketTimeout=120000; then
+            ./gradlew :TMessagesProj:assembleFullArm64Debug \
+              --no-daemon --console=plain --build-cache --max-workers=2 \
+              -Dorg.gradle.internal.repository.max.retries=6 \
+              -Dorg.gradle.internal.repository.initial.backoff=2000 \
+              2>&1 | tee "build-$attempt.log"
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
               exit 0
             fi
             echo "Attempt $attempt failed"
-            if [ "$attempt" -lt 4 ]; then
-              echo "Waiting 60 seconds before retry..."
+            if [ "$attempt" -lt 3 ]; then
               sleep 60
             fi
           done
-          echo "All build attempts failed"
           exit 1
+
+      # Короткая причина ошибки: появляется на странице Summary сборки.
+      - name: Short error summary
+        if: failure()
+        shell: bash
+        run: |
+          LAST=$(ls -1 build-*.log 2>/dev/null | tail -1)
+          {
+            echo "## Короткая причина ошибки (${LAST})"
+            echo
+            echo '```'
+            if [ -n "$LAST" ]; then
+              grep -m1 -A14 "What went wrong" "$LAST" | cut -c1-220
+              echo "-----"
+              grep -E "^e: |error: |FAILED$" "$LAST" | head -15 | cut -c1-220
+            else
+              echo "Лог не найден"
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build-*.log
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Upload APK
         if: success()
