@@ -289,7 +289,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 });
                 continue;
             }
-            final Gift gift = new Gift(unique);
+            final Gift gift = new Gift(LazerNftCache.owned(currentAccount, dialogId, unique));
             if (!giftIds.contains(gift.id)) {
                 gifts.add(gift);
                 giftIds.add(gift.id);
@@ -536,6 +536,16 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     public void onGiftClick(Gift gift) {
+        // LAZERGRAM: свой визуальный NFT открывается как мой, без "В продаже" и "Купить"
+        final TL_stars.TL_starGiftUnique visual = LazerNftCache.getCached(gift.slug);
+        if (visual != null) {
+            for (String s : LazerNftCache.slugsFor(currentAccount, dialogId, null)) {
+                if (s.equalsIgnoreCase(gift.slug)) {
+                    new StarGiftSheet(getContext(), currentAccount, dialogId, resourcesProvider).set(gift.slug, LazerNftCache.owned(currentAccount, dialogId, visual), null).show();
+                    return;
+                }
+            }
+        }
         Browser.openUrl(getContext(), "https://t.me/nft/" + gift.slug);
     }
 }
