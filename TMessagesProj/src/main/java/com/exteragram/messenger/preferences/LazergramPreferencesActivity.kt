@@ -8,6 +8,11 @@ package com.exteragram.messenger.preferences
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
+import android.os.Handler
+import android.os.Looper
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import com.exteragram.messenger.backup.PreferencesUtils
 import com.exteragram.messenger.lazerAddExtraUsername
 import com.exteragram.messenger.lazerAddNftSlug
@@ -32,6 +37,7 @@ import com.exteragram.messenger.lazerVisualTelegramBadge
 import com.exteragram.messenger.lazerVisualMajorBadge
 import com.exteragram.messenger.lazerVisualFragmentBadge
 import com.exteragram.messenger.lazerVisualPhone
+import com.exteragram.messenger.lazerBotTelegramId
 import com.exteragram.messenger.lazerVisualUsername
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
@@ -62,6 +68,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         LOCAL_TON_ENABLED,
         LOCAL_TON_AMOUNT,
         SPEND_TON,
+        BOT_LOGIN,
         VISUAL_PHONE,
         VISUAL_USERNAME,
         ADD_USERNAME,
@@ -109,6 +116,10 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.SPEND_TON, "Потратить TON (локально)", showDivider = false, searchable = false))
         items.add(UItem.asShadow())
 
+        items.add(UItem.asHeader("Вход LAZERGRAM"))
+        items.add(uButton(LazerItem.BOT_LOGIN, "Войти через Telegram-бота", value = if (lazerBotTelegramId.isEmpty()) "не подключён" else "подключён", subtext = "Код приходит в личный чат с ботом LAZERGRAM", searchable = false))
+        items.add(UItem.asShadow())
+
         items.add(UItem.asHeader("Визуал: номер, юзернейм, NFT"))
         items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Цена в TON указывается только для +888. Виден только у тебя", searchable = false))
         items.add(uButton(LazerItem.VISUAL_USERNAME, "Визуальный юзернейм", value = lazerVisualUsername.ifEmpty { "не задан" }, subtext = "Любой, даже занятый. Виден только у тебя, не настоящий", searchable = false))
@@ -142,6 +153,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         if (item.id <= 0 || item.id > LazerItem.entries.size) return
 
         when (LazerItem.entries[item.id - 1]) {
+            LazerItem.BOT_LOGIN -> startLazerBotLogin()
             LazerItem.LOCAL_PREMIUM -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalPremium = it
                 messagesController.updatePremium(userConfig.isPremium)
@@ -263,6 +275,83 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             LazerItem.MEMORY -> listView.adapter?.update(true)
         }
+    }
+
+
+    private fun startLazerBotLogin() {
+        showTextDialog("Вход LAZERGRAM — номер", lazerVisualPhone, "+888 0000 0000") { raw ->
+            val phone = lazerNormalizePhone(raw)
+            if (phone == null) {
+                showError("Введи номер от 4 до 15 цифр")
+                return@showTextDialog
+            }
+            val ctx = parentActivity ?: return@showTextDialog
+            AlertDialog.Builder(ctx)
+                .setTitle("Получи код от бота")
+                .setMessage("Открой Telegram и отправь своему боту команду:\n/number $phone\n\nКогда бот пришлёт код, нажми «Продолжить».")
+                .setPositiveButton("Продолжить") { _, _ -> checkLazerBotCodeRequest(phone) }
+                .setNegativeButton("Отмена", null)
+                .show()
+        }
+    }
+
+    private fun botApi(path: String, body: JSONObject): JSONObject {
+        val connection = (URL("https://lazergram-bot.onrender.com$path").openConnection() as HttpURLConnection)
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 25000
+            connection.readTimeout = 25000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return JSONObject(response)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun checkLazerBotCodeRequest(phone: String) {
+        val ctx = parentActivity ?: return
+        Thread {
+            val result = runCatching { botApi("/request_code", JSONObject().put("phone", phone)) }
+            Handler(Looper.getMainLooper()).post {
+                if (parentActivity == null) return@post
+                val json = result.getOrNull()
+                if (json == null) {
+                    showError("Сервер не ответил. Подожди запуска Render и попробуй снова.")
+                } else if (!json.optBoolean("ok", false)) {
+                    showError("Код не найден. Сначала отправь боту /number $phone и дождись сообщения с кодом.")
+                } else {
+                    showTextDialog("Код из Telegram", "", "5-значный код") { code -> verifyLazerBotCode(phone, code) }
+                }
+            }
+        }.start()
+    }
+
+    private fun verifyLazerBotCode(phone: String, code: String) {
+        if (!code.matches(Regex("^[0-9]{5}$"))) {
+            showError("Введи все 5 цифр кода")
+            return
+        }
+        Thread {
+            val result = runCatching { botApi("/verify", JSONObject().put("phone", phone).put("code", code)) }
+            Handler(Looper.getMainLooper()).post {
+                if (parentActivity == null) return@post
+                val json = result.getOrNull()
+                if (json == null) {
+                    showError("Не удалось связаться с сервером. Попробуй ещё раз.")
+                } else if (json.optBoolean("ok", false)) {
+                    lazerVisualPhone = phone
+                    lazerBotTelegramId = json.optLong("telegram_id").toString()
+                    refreshList()
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Вход LAZERGRAM выполнен").show()
+                } else {
+                    showError("Код неверный или устарел. Получи новый код у бота.")
+                }
+            }
+        }.start()
     }
 
     private fun showError(text: String) {
