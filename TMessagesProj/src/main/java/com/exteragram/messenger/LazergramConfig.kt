@@ -28,6 +28,8 @@ var lazerLocalTonNano by LongPref(0L)
 
 // LAZERGRAM: визуальные (только на этом устройстве) номер, юзернейм и NFT. Сервер ничего не знает.
 var lazerVisualPhone by StringPref("")
+// Telegram account ID returned by the LAZERGRAM bot API after successful code verification.
+var lazerBotTelegramId by StringPref("")
 var lazerVisualUsername by StringPref("")
 // формат: одна строка на NFT -> эмодзи \t название \t цвет (#RRGGBB)
 var lazerVisualNfts by StringPref("")
