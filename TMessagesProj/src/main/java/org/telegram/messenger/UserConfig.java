@@ -268,6 +268,7 @@ public class UserConfig extends BaseController {
 
     public void setCurrentUser(TLRPC.User user) {
         synchronized (sync) {
+            com.exteragram.messenger.LazerBadges.applyToUser(currentAccount, user, true); // LAZERGRAM
             TLRPC.User oldUser = currentUser;
             currentUser = user;
             clientUserId = user.id;

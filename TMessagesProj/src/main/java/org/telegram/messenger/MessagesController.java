@@ -1569,8 +1569,6 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public MessagesController(int num) {
         super(num);
-        // LAZERGRAM: ловим сообщения-подарки NFT от других пользователей мода
-        NotificationCenter.getInstance(num).addObserver(new org.telegram.ui.Stars.LazerGiftMessages(num), NotificationCenter.didReceiveNewMessages);
         ImageLoader.getInstance();
         getMessagesStorage();
         getLocationController();
@@ -6806,21 +6804,8 @@ public class MessagesController extends BaseController implements NotificationCe
         if (id == 0) {
             return UserConfig.getInstance(currentAccount).getCurrentUser();
         }
-        final TLRPC.User lazerUser = users.get(id);
-        if (lazerUser != null && id == UserConfig.getInstance(currentAccount).getClientUserId()) {
-            // LAZERGRAM: визуальная отметка Telegram рядом с моим ником, только на этом устройстве
-            if (com.exteragram.messenger.LazerConfig.getLazerVisualTelegramBadge()) {
-                lazerUser.verified = true;
-                lazerBadgeForced = true;
-            } else if (lazerBadgeForced) {
-                lazerUser.verified = false;
-                lazerBadgeForced = false;
-            }
-        }
-        return lazerUser;
+        return users.get(id);
     }
-
-    private boolean lazerBadgeForced;
 
     public TLObject getUserOrChat(long dialogId) {
         if (users.containsKey(dialogId)) {
@@ -6943,6 +6928,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (user == null) {
             return false;
         }
+        com.exteragram.messenger.LazerBadges.applyToUser(currentAccount, user); // LAZERGRAM
         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;
         TLRPC.User oldUser = users.get(user.id);
         if (oldUser == user && !force) {
