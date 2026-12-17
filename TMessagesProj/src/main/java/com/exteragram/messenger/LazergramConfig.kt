@@ -225,3 +225,7 @@ fun lazerAddOwnedGift(giftId: Long) {
 /** Адрес на визуальной карточке. Намеренно НЕ настоящий адрес TON: на него нельзя отправить деньги. */
 fun lazerCardAddress(): String = "LAZERGRAMVISUALONLYNOTAREALWALLETADDRESS0000AAAA"
 
+// ---- LAZERGRAM: режим iPhone (запоминает прежние настройки, чтобы вернуть при выключении) ----
+var lazerIosMode by BooleanPref(false)
+var lazerIosBackup by StringPref("")
+
