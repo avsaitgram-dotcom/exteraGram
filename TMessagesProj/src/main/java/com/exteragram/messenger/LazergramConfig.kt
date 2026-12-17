@@ -19,6 +19,22 @@ var lazerVisualMajorBadge by BooleanPref(false)
 var lazerVisualFragmentBadge by BooleanPref(false)
 var lazerVisualLazergramBadge by BooleanPref(false)
 
+// ID премиум-эмодзи для значков (Major / Fragment / LAZERGRAM). 0 = не задан.
+var lazerBadgeIdMajor by LongPref(0L)
+var lazerBadgeIdFragment by LongPref(0L)
+var lazerBadgeIdLazergram by LongPref(0L)
+// true, если галочку Telegram (verified) выставили мы, а не сервер
+var lazerVerifiedApplied by BooleanPref(false)
+
+/** Документ-ID эмодзи-значка, который нужно показать рядом с твоим именем (0 - ничего). */
+fun lazerVisualBadgeId(): Long {
+    if (!lazerLocalBadge) return 0L
+    if (lazerVisualLazergramBadge && lazerBadgeIdLazergram != 0L) return lazerBadgeIdLazergram
+    if (lazerVisualFragmentBadge && lazerBadgeIdFragment != 0L) return lazerBadgeIdFragment
+    if (lazerVisualMajorBadge && lazerBadgeIdMajor != 0L) return lazerBadgeIdMajor
+    return 0L
+}
+
 // LAZERGRAM demo wallet: virtual balances only; never connected to Telegram payments.
 var lazerVirtualGram by LongPref(0L)
 var lazerLocalStarsEnabled by BooleanPref(false)
@@ -28,8 +44,6 @@ var lazerLocalTonNano by LongPref(0L)
 
 // LAZERGRAM: визуальные (только на этом устройстве) номер, юзернейм и NFT. Сервер ничего не знает.
 var lazerVisualPhone by StringPref("")
-// Telegram account ID returned by the LAZERGRAM bot API after successful code verification.
-var lazerBotTelegramId by StringPref("")
 var lazerVisualUsername by StringPref("")
 // формат: одна строка на NFT -> эмодзи \t название \t цвет (#RRGGBB)
 var lazerVisualNfts by StringPref("")
