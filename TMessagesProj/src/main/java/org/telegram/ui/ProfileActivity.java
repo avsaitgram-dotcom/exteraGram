@@ -767,8 +767,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int addToContactsRow;
     private int addToGroupButtonRow;
     private int addToGroupInfoRow;
-    private int premiumRow;
     private int lazerMoneyRow;
+    private int premiumRow;
     private int starsRow;
     private int tonRow;
     private int businessRow;
@@ -11375,8 +11375,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         exteraRow = -1;
         notificationRow = -1;
         languageRow = -1;
-        premiumRow = -1;
         lazerMoneyRow = -1;
+        premiumRow = -1;
         starsRow = -1;
         tonRow = -1;
         businessRow = -1;
@@ -11577,7 +11577,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 devicesRow = rowCount++;
                 languageRow = rowCount++;
                 devicesSectionRow = rowCount++;
-                lazerMoneyRow = rowCount++;
+                lazerMoneyRow = rowCount++; // LAZERGRAM: Мои деньги над Telegram Premium
                 if (!getMessagesController().premiumFeaturesBlocked()) {
                     premiumRow = rowCount++;
                 }
@@ -11585,7 +11585,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     starsRow = rowCount++;
                 }
                 StarsController.getInstance(currentAccount, true).getBalance();
-                if (BuildVars.isBetaApp() || (StarsController.getInstance(currentAccount, true).balanceAvailable() && (StarsController.getInstance(currentAccount, true).hasTransactions() || StarsController.getInstance(currentAccount, true).getBalance().positive()))) {
+                if (BuildVars.isBetaApp() || com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled() || (StarsController.getInstance(currentAccount, true).balanceAvailable() && (StarsController.getInstance(currentAccount, true).hasTransactions() || StarsController.getInstance(currentAccount, true).getBalance().positive()))) {
                     tonRow = rowCount++;
                 }
                 if (!getMessagesController().premiumFeaturesBlocked()) {
@@ -14935,7 +14935,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == addToGroupButtonRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.AddToGroupOrChannel), R.drawable.msg_groups_create, false);
                     } else if (position == lazerMoneyRow) {
-                        textCell.setTextAndValueAndIcon("Мои деньги", "", R.drawable.settings_gram_24, true);
+                        textCell.setTextAndValueAndIcon("Мои деньги", com.exteragram.messenger.LazerMoney.summary(), R.drawable.settings_gram_24, true);
                         textCell.setImageLeft(23);
                     } else if (position == premiumRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.TelegramPremium), new AnimatedEmojiDrawable.WrapSizeDrawable(PremiumGradient.getInstance().premiumStarMenuDrawable, dp(24), dp(24)), true);
@@ -15357,7 +15357,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         position == clearLogsRow || position == updateRemoteConfigRow || position == switchBackendRow || position == setAvatarRow ||
                         position == addToGroupButtonRow || position == premiumRow || position == premiumGiftingRow ||
                         position == businessRow || position == liteModeRow || position == birthdayRow || position == channelRow ||
-                        position == starsRow || position == tonRow || position == lazerMoneyRow || position == linkedCommunityRow;
+                        position == starsRow || position == tonRow || position == linkedCommunityRow || position == lazerMoneyRow;
             }
             if (holder.itemView instanceof UserCell) {
                 UserCell userCell = (UserCell) holder.itemView;
@@ -16777,6 +16777,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, exteraRow, sparseIntArray);
             put(++pointer, notificationRow, sparseIntArray);
             put(++pointer, languageRow, sparseIntArray);
+            put(++pointer, lazerMoneyRow, sparseIntArray);
             put(++pointer, premiumRow, sparseIntArray);
             put(++pointer, starsRow, sparseIntArray);
             put(++pointer, businessRow, sparseIntArray);
@@ -16841,7 +16842,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, sharedMediaRow, sparseIntArray);
             put(++pointer, unblockRow, sparseIntArray);
             put(++pointer, addToGroupButtonRow, sparseIntArray);
-            put(++pointer, lazerMoneyRow, sparseIntArray);
             put(++pointer, addToGroupInfoRow, sparseIntArray);
             put(++pointer, joinRow, sparseIntArray);
             put(++pointer, lastSectionRow, sparseIntArray);
