@@ -808,11 +808,9 @@ public class StarsController {
             return;
         }
 
-        // LAZERGRAM: покупка звёзд только тестовой картой, пополняется локальный баланс
-        if (!ton && com.exteragram.messenger.LazerConfig.getLazerLocalStarsEnabled()) {
-            LazerPayDialog.buyStars(activity, currentAccount, option.stars, () -> {
-                if (whenDone != null) whenDone.run(true, null);
-            });
+        // LAZERGRAM: при включённых локальных звёздах оплата идёт тестовой картой, без сервера
+        if (com.exteragram.messenger.LazerConfig.getLazerLocalStarsEnabled()) {
+            org.telegram.ui.Gifts.LazerTopUp.buyStars(activity, currentAccount, option.stars, option.amount, option.currency, whenDone);
             return;
         }
 
