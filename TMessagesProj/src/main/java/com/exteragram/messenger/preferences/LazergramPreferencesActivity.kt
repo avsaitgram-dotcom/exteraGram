@@ -6,10 +6,18 @@
 
 package com.exteragram.messenger.preferences
 
+import android.os.Build
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
+import com.exteragram.messenger.HeaderBlurStyle
+import com.exteragram.messenger.TransitionAnimation
 import com.exteragram.messenger.backup.PreferencesUtils
+import com.exteragram.messenger.glassMessageMenu
+import com.exteragram.messenger.headerBlurStyle
+import com.exteragram.messenger.lazerIosBackup
+import com.exteragram.messenger.lazerIosMode
+import com.exteragram.messenger.transitionAnimation
 import com.exteragram.messenger.lazerAddExtraUsername
 import com.exteragram.messenger.lazerAddNftSlug
 import com.exteragram.messenger.lazerExtraUsernames
@@ -44,6 +52,7 @@ import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.exteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.exteragram.messenger.utils.addIf
+import org.telegram.messenger.LiteMode
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.AlertDialog
@@ -82,6 +91,8 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         SHOP,
         CARD,
         MY_NFTS,
+        LIQUID_GLASS,
+        IOS_MODE,
         GENERAL,
         APPEARANCE,
         CHATS,
@@ -133,6 +144,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
         items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
         items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Плашка «Баланс» в профиле и карточка с наклоном, как в настоящем. Показывает число из «Количество TON»", searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Как на iPhone"))
+        items.add(uCheck(LazerItem.LIQUID_GLASS, "Жидкое стекло", LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS), "Стеклянные панели и кнопки. Нужен Android 13 или новее. После включения лучше перезапустить приложение", searchable = false))
+        items.add(uCheck(LazerItem.IOS_MODE, "Режим iPhone", lazerIosMode, "Плавные пружинные переходы и свайп назад, жидкое стекло, размытая шапка и стеклянное меню сообщений. При выключении возвращает прежние настройки", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Разделы"))
@@ -284,6 +300,21 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.MY_NFTS -> showMyNftsDialog()
             LazerItem.CARD -> toggleBooleanSettingAndRefresh(item) { lazerCardEnabled = it }
 
+            LazerItem.LIQUID_GLASS -> {
+                if (Build.VERSION.SDK_INT < 33) {
+                    showError("Жидкое стекло работает на Android 13 и новее")
+                } else {
+                    toggleBooleanSettingAndRefresh(item) {
+                        LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, it)
+                        showRestartHint()
+                    }
+                }
+            }
+            LazerItem.IOS_MODE -> toggleBooleanSettingAndRefresh(item) {
+                applyIosMode(it)
+                lazerIosMode = it
+                showRestartHint()
+            }
             LazerItem.GENERAL -> presentFragment(GeneralPreferencesActivity())
             LazerItem.APPEARANCE -> presentFragment(AppearancePreferencesActivity())
             LazerItem.CHATS -> presentFragment(ChatsPreferencesActivity())
@@ -291,6 +322,42 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.OTHER -> presentFragment(OtherPreferencesActivity())
             LazerItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             LazerItem.MEMORY -> listView.adapter?.update(true)
+        }
+    }
+
+    private fun showRestartHint() {
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Готово. Чтобы всё применилось, перезапусти приложение").show()
+    }
+
+    /** Включает набор настроек, который делает приложение похожим на Telegram для iPhone. Прежние значения запоминаются. */
+    private fun applyIosMode(enable: Boolean) {
+        if (enable) {
+            lazerIosBackup = listOf(
+                transitionAnimation.name,
+                LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS).toString(),
+                LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR).toString(),
+                headerBlurStyle.name,
+                glassMessageMenu.toString()
+            ).joinToString("|")
+            transitionAnimation = TransitionAnimation.SPRING
+            headerBlurStyle = HeaderBlurStyle.PROGRESSIVE
+            glassMessageMenu = true
+            LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, true)
+            if (Build.VERSION.SDK_INT >= 33) LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, true)
+        } else {
+            val p = lazerIosBackup.split("|")
+            if (p.size == 5) {
+                try {
+                    transitionAnimation = TransitionAnimation.valueOf(p[0])
+                    headerBlurStyle = HeaderBlurStyle.valueOf(p[3])
+                    glassMessageMenu = p[4].toBoolean()
+                    LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, p[1].toBoolean())
+                    LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, p[2].toBoolean())
+                } catch (e: Exception) {
+                    // прежние значения не прочитались: оставляем как есть
+                }
+            }
+            lazerIosBackup = ""
         }
     }
 
