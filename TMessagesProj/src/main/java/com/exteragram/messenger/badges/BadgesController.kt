@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import com.exteragram.messenger.api.ApiController
 import com.exteragram.messenger.api.db.ExteraDatabase
 import com.exteragram.messenger.api.dto.BadgeDTO
+import com.exteragram.messenger.lazerVisualBadgeId
 import com.exteragram.messenger.api.dto.ProfileDTO
 import com.exteragram.messenger.api.model.ProfileStatus
 import com.exteragram.messenger.badges.source.ApiBadgeSource
@@ -101,6 +102,13 @@ object BadgesController {
                 is TLRPC.User -> obj.id to true
                 is TLRPC.Chat -> obj.id to false
                 else -> return null
+            }
+            // LAZERGRAM: визуальный значок рядом с твоим именем (только у тебя)
+            if (isUser && id == UserConfig.getInstance(UserConfig.selectedAccount).clientUserId) {
+                val localId = lazerVisualBadgeId()
+                if (localId != 0L) {
+                    return BadgeDTO(localId, null)
+                }
             }
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
