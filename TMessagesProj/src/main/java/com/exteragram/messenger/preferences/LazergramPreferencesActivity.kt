@@ -1,6 +1,7 @@
-
 /*
+
  LAZERGRAM additions on top of exteraGram (GPL, see LICENSE and ADDITIONAL_TERMS.md).
+
 */
 
 package com.exteragram.messenger.preferences
@@ -8,11 +9,6 @@ package com.exteragram.messenger.preferences
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
-import android.os.Handler
-import android.os.Looper
-import java.net.HttpURLConnection
-import java.net.URL
-import org.json.JSONObject
 import com.exteragram.messenger.backup.PreferencesUtils
 import com.exteragram.messenger.lazerAddExtraUsername
 import com.exteragram.messenger.lazerAddNftSlug
@@ -34,10 +30,14 @@ import com.exteragram.messenger.lazerNormalizePhone
 import com.exteragram.messenger.lazerNormalizeUsername
 import com.exteragram.messenger.lazerPremiumEffects
 import com.exteragram.messenger.lazerVisualTelegramBadge
+import com.exteragram.messenger.LazerBadges
+import com.exteragram.messenger.lazerBadgeIdMajor
+import com.exteragram.messenger.lazerBadgeIdFragment
+import com.exteragram.messenger.lazerBadgeIdLazergram
+import com.exteragram.messenger.lazerVisualLazergramBadge
 import com.exteragram.messenger.lazerVisualMajorBadge
 import com.exteragram.messenger.lazerVisualFragmentBadge
 import com.exteragram.messenger.lazerVisualPhone
-import com.exteragram.messenger.lazerBotTelegramId
 import com.exteragram.messenger.lazerVisualUsername
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
@@ -56,19 +56,23 @@ import java.util.ArrayList
 class LazergramPreferencesActivity : BasePreferencesActivity() {
 
     enum class LazerItem {
+        MY_MONEY,
         LOCAL_PREMIUM,
         LOCAL_BADGE,
         PREMIUM_EFFECTS,
         VISUAL_BADGE_TELEGRAM,
         VISUAL_BADGE_MAJOR,
         VISUAL_BADGE_FRAGMENT,
+        VISUAL_BADGE_LAZERGRAM,
+        BADGE_ID_MAJOR,
+        BADGE_ID_FRAGMENT,
+        BADGE_ID_LAZERGRAM,
         LOCAL_STARS_ENABLED,
         LOCAL_STARS_AMOUNT,
         SPEND_STARS,
         LOCAL_TON_ENABLED,
         LOCAL_TON_AMOUNT,
         SPEND_TON,
-        BOT_LOGIN,
         VISUAL_PHONE,
         VISUAL_USERNAME,
         ADD_USERNAME,
@@ -91,8 +95,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = "LAZERGRAM"
 
-    private fun tonText(): String =
-        BigDecimal(lazerLocalTonNano).movePointLeft(9).stripTrailingZeros().toPlainString()
+    private fun tonText(): String = BigDecimal(lazerLocalTonNano).movePointLeft(9).stripTrailingZeros().toPlainString()
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asHeader("LAZERGRAM Premium"))
@@ -102,9 +105,13 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Визуальные отметки профиля"))
-        items.add(uCheck(LazerItem.VISUAL_BADGE_TELEGRAM, "Отметка Telegram", lazerVisualTelegramBadge, "Только визуальный значок LAZERGRAM, не официальная верификация", searchable = false))
-        items.add(uCheck(LazerItem.VISUAL_BADGE_MAJOR, "Отметка Major", lazerVisualMajorBadge, "Только визуальный значок LAZERGRAM", searchable = false))
-        items.add(uCheck(LazerItem.VISUAL_BADGE_FRAGMENT, "Отметка Fragment", lazerVisualFragmentBadge, "Только визуальный значок LAZERGRAM", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_TELEGRAM, "Галочка Telegram", lazerVisualTelegramBadge, "Синяя галочка рядом с именем. Видна только у тебя, это не официальная верификация", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_MAJOR, "Значок Major", lazerVisualMajorBadge, "Нужен ID премиум-эмодзи (задай ниже). Виден только у тебя", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_FRAGMENT, "Значок Fragment", lazerVisualFragmentBadge, "Нужен ID премиум-эмодзи (задай ниже). Виден только у тебя", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_LAZERGRAM, "Значок LAZERGRAM", lazerVisualLazergramBadge, "Нужен ID премиум-эмодзи (задай ниже). Виден только у тебя", searchable = false))
+        items.add(uButton(LazerItem.BADGE_ID_MAJOR, "ID эмодзи: Major", value = if (lazerBadgeIdMajor == 0L) "не задан" else lazerBadgeIdMajor.toString(), searchable = false))
+        items.add(uButton(LazerItem.BADGE_ID_FRAGMENT, "ID эмодзи: Fragment", value = if (lazerBadgeIdFragment == 0L) "не задан" else lazerBadgeIdFragment.toString(), searchable = false))
+        items.add(uButton(LazerItem.BADGE_ID_LAZERGRAM, "ID эмодзи: LAZERGRAM", value = if (lazerBadgeIdLazergram == 0L) "не задан" else lazerBadgeIdLazergram.toString(), subtext = "ID можно узнать у бота @JsonDumpBot: отправь ему нужное премиум-эмодзи, ответ содержит custom_emoji_id", showDivider = false, searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Локальные звёзды и TON"))
@@ -116,20 +123,16 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.SPEND_TON, "Потратить TON (локально)", showDivider = false, searchable = false))
         items.add(UItem.asShadow())
 
-        items.add(UItem.asHeader("Вход LAZERGRAM"))
-        items.add(uButton(LazerItem.BOT_LOGIN, "Войти через Telegram-бота", value = if (lazerBotTelegramId.isEmpty()) "не подключён" else "подключён", subtext = "Код приходит в личный чат с ботом LAZERGRAM", searchable = false))
-        items.add(UItem.asShadow())
-
         items.add(UItem.asHeader("Визуал: номер, юзернейм, NFT"))
-        items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Цена в TON указывается только для +888. Виден только у тебя", searchable = false))
+        items.add(uButton(LazerItem.VISUAL_PHONE, "Визуальный номер", value = lazerVisualPhone.ifEmpty { "не задан" }, subtext = "Любой, например +888. Цену в TON можно указать только у +888. Виден только у тебя, не настоящий", searchable = false))
         items.add(uButton(LazerItem.VISUAL_USERNAME, "Визуальный юзернейм", value = lazerVisualUsername.ifEmpty { "не задан" }, subtext = "Любой, даже занятый. Виден только у тебя, не настоящий", searchable = false))
         items.add(uButton(LazerItem.ADD_USERNAME, "Добавить юзернейм", subtext = "Можно добавлять много. Покажет цену и спишет локальный TON", searchable = false))
         items.add(uButton(LazerItem.MY_USERNAMES, "Мои юзернеймы", value = lazerExtraUsernames().size.toString(), subtext = "Дополнительные, показываются под основным. Нажми, чтобы удалить", searchable = false))
-        items.add(uButton(LazerItem.ADD_NFT, "Добавить NFT по ссылке", subtext = "Например t.me/nft/PlushPepe-1234. Показывается только у тебя", searchable = false))
-        items.add(uButton(LazerItem.BUY_NFT, "Купить NFT за локальные звёзды", subtext = "Визуальная покупка: списывает локальные звёзды", searchable = false))
-        items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Подарки из каталога за локальные звёзды", searchable = false))
+        items.add(uButton(LazerItem.ADD_NFT, "Добавить NFT по ссылке", subtext = "Например t.me/nft/PlushPepe-1234. Настоящий NFT, но показывается только у тебя", searchable = false))
+        items.add(uButton(LazerItem.BUY_NFT, "Купить NFT за локальные звёзды", subtext = "Визуальная покупка: списывает локальные звёзды и добавляет NFT в твой профиль. Настоящих звёзд не тратит", searchable = false))
+        items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
         items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
-        items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Плашка «Баланс» в профиле", searchable = false))
+        items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Плашка «Баланс» в профиле и карточка с наклоном, как в настоящем. Показывает число из «Количество TON»", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Разделы"))
@@ -151,30 +154,48 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id <= 0 || item.id > LazerItem.entries.size) return
-
         when (LazerItem.entries[item.id - 1]) {
-            LazerItem.BOT_LOGIN -> startLazerBotLogin()
+            LazerItem.MY_MONEY -> presentFragment(LazergramMoneyActivity())
             LazerItem.LOCAL_PREMIUM -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalPremium = it
                 messagesController.updatePremium(userConfig.isPremium)
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.premiumStatusChangedGlobal)
             }
-
-            LazerItem.LOCAL_BADGE -> toggleBooleanSettingAndRefresh(item) { lazerLocalBadge = it }
+            LazerItem.LOCAL_BADGE -> toggleBooleanSettingAndRefresh(item) {
+                lazerLocalBadge = it
+                LazerBadges.refresh(currentAccount)
+            }
             LazerItem.PREMIUM_EFFECTS -> toggleBooleanSettingAndRefresh(item) { lazerPremiumEffects = it }
-            LazerItem.VISUAL_BADGE_TELEGRAM -> toggleBooleanSettingAndRefresh(item) { lazerVisualTelegramBadge = it }
-            LazerItem.VISUAL_BADGE_MAJOR -> toggleBooleanSettingAndRefresh(item) { lazerVisualMajorBadge = it }
-            LazerItem.VISUAL_BADGE_FRAGMENT -> toggleBooleanSettingAndRefresh(item) { lazerVisualFragmentBadge = it }
+            LazerItem.VISUAL_BADGE_TELEGRAM -> toggleBooleanSettingAndRefresh(item) {
+                lazerVisualTelegramBadge = it
+                LazerBadges.refresh(currentAccount)
+            }
+            LazerItem.VISUAL_BADGE_MAJOR -> toggleBooleanSettingAndRefresh(item) {
+                lazerVisualMajorBadge = it
+                LazerBadges.refresh(currentAccount)
+                if (it && lazerBadgeIdMajor == 0L) askBadgeId("Major") { id -> lazerBadgeIdMajor = id }
+            }
+            LazerItem.VISUAL_BADGE_FRAGMENT -> toggleBooleanSettingAndRefresh(item) {
+                lazerVisualFragmentBadge = it
+                LazerBadges.refresh(currentAccount)
+                if (it && lazerBadgeIdFragment == 0L) askBadgeId("Fragment") { id -> lazerBadgeIdFragment = id }
+            }
+            LazerItem.VISUAL_BADGE_LAZERGRAM -> toggleBooleanSettingAndRefresh(item) {
+                lazerVisualLazergramBadge = it
+                LazerBadges.refresh(currentAccount)
+                if (it && lazerBadgeIdLazergram == 0L) askBadgeId("LAZERGRAM") { id -> lazerBadgeIdLazergram = id }
+            }
+            LazerItem.BADGE_ID_MAJOR -> askBadgeId("Major") { id -> lazerBadgeIdMajor = id }
+            LazerItem.BADGE_ID_FRAGMENT -> askBadgeId("Fragment") { id -> lazerBadgeIdFragment = id }
+            LazerItem.BADGE_ID_LAZERGRAM -> askBadgeId("LAZERGRAM") { id -> lazerBadgeIdLazergram = id }
 
             LazerItem.LOCAL_STARS_ENABLED -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalStarsEnabled = it
                 notifyBalanceChanged()
             }
-
             LazerItem.LOCAL_STARS_AMOUNT -> showNumberDialog("Количество звёзд (локально)", lazerLocalStars.toString(), false) { v ->
                 lazerLocalStars = v.toLong().coerceIn(0L, MAX_STARS)
             }
-
             LazerItem.SPEND_STARS -> showNumberDialog("Потратить звёзд (локально)", "", false) { v ->
                 val spend = v.toLong()
                 if (spend > lazerLocalStars) showNotEnough() else lazerLocalStars -= spend
@@ -184,11 +205,9 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 lazerLocalTonEnabled = it
                 notifyBalanceChanged()
             }
-
             LazerItem.LOCAL_TON_AMOUNT -> showNumberDialog("Количество TON (локально)", tonText(), true) { v ->
                 lazerLocalTonNano = v.movePointRight(9).toLong().coerceIn(0L, MAX_TON_NANO)
             }
-
             LazerItem.SPEND_TON -> showNumberDialog("Потратить TON (локально)", "", true) { v ->
                 val spend = v.movePointRight(9).toLong()
                 if (spend > lazerLocalTonNano) showNotEnough() else lazerLocalTonNano -= spend
@@ -205,6 +224,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     } else {
                         lazerVisualPhone = phone
                         if (phone.startsWith("+888")) {
+                            // цена только у +888: сколько TON он "стоит", показывается рядом с номером в профиле
                             showNumberDialog("Цена номера в TON (0 — без цены)", lazerVisualPhonePrice, true) { price ->
                                 lazerVisualPhonePrice = if (price.signum() == 0) "" else price.stripTrailingZeros().toPlainString()
                             }
@@ -214,7 +234,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     }
                 }
             }
-
             LazerItem.VISUAL_USERNAME -> showTextDialog("Визуальный юзернейм", lazerVisualUsername, "username") { v ->
                 if (v.isBlank()) {
                     lazerVisualUsername = ""
@@ -227,7 +246,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     }
                 }
             }
-
             LazerItem.ADD_USERNAME -> showTextDialog("Добавить юзернейм", "", "username") { v ->
                 val name = lazerNormalizeUsername(v)
                 if (name == null) {
@@ -236,15 +254,15 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     confirmAddUsername(name)
                 }
             }
-
             LazerItem.MY_USERNAMES -> showMyUsernamesDialog()
-
             LazerItem.ADD_NFT -> showTextDialog("Добавить NFT", "", "t.me/nft/PlushPepe-1234") { v ->
                 val slug = lazerNormalizeSlug(v)
-                if (slug == null) showError("Нужна ссылка вида t.me/nft/PlushPepe-1234")
-                else lazerAddNftSlug(slug)
+                if (slug == null) {
+                    showError("Нужна ссылка вида t.me/nft/PlushPepe-1234")
+                } else {
+                    lazerAddNftSlug(slug)
+                }
             }
-
             LazerItem.BUY_NFT -> showTextDialog("Купить NFT (визуально)", "", "t.me/nft/PlushPepe-1234") { v ->
                 val slug = lazerNormalizeSlug(v)
                 if (slug == null) {
@@ -262,7 +280,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     }
                 }
             }
-
             LazerItem.SHOP -> presentFragment(LazergramShopActivity())
             LazerItem.MY_NFTS -> showMyNftsDialog()
             LazerItem.CARD -> toggleBooleanSettingAndRefresh(item) { lazerCardEnabled = it }
@@ -275,83 +292,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             LazerItem.MEMORY -> listView.adapter?.update(true)
         }
-    }
-
-
-    private fun startLazerBotLogin() {
-        showTextDialog("Вход LAZERGRAM — номер", lazerVisualPhone, "+888 0000 0000") { raw ->
-            val phone = lazerNormalizePhone(raw)
-            if (phone == null) {
-                showError("Введи номер от 4 до 15 цифр")
-                return@showTextDialog
-            }
-            val ctx = parentActivity ?: return@showTextDialog
-            AlertDialog.Builder(ctx)
-                .setTitle("Получи код от бота")
-                .setMessage("Открой Telegram и отправь своему боту команду:\n/number $phone\n\nКогда бот пришлёт код, нажми «Продолжить».")
-                .setPositiveButton("Продолжить") { _, _ -> checkLazerBotCodeRequest(phone) }
-                .setNegativeButton("Отмена", null)
-                .show()
-        }
-    }
-
-    private fun botApi(path: String, body: JSONObject): JSONObject {
-        val connection = (URL("https://lazergram-bot.onrender.com$path").openConnection() as HttpURLConnection)
-        try {
-            connection.requestMethod = "POST"
-            connection.connectTimeout = 25000
-            connection.readTimeout = 25000
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-            val response = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            return JSONObject(response)
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun checkLazerBotCodeRequest(phone: String) {
-        val ctx = parentActivity ?: return
-        Thread {
-            val result = runCatching { botApi("/request_code", JSONObject().put("phone", phone)) }
-            Handler(Looper.getMainLooper()).post {
-                if (parentActivity == null) return@post
-                val json = result.getOrNull()
-                if (json == null) {
-                    showError("Сервер не ответил. Подожди запуска Render и попробуй снова.")
-                } else if (!json.optBoolean("ok", false)) {
-                    showError("Код не найден. Сначала отправь боту /number $phone и дождись сообщения с кодом.")
-                } else {
-                    showTextDialog("Код из Telegram", "", "5-значный код") { code -> verifyLazerBotCode(phone, code) }
-                }
-            }
-        }.start()
-    }
-
-    private fun verifyLazerBotCode(phone: String, code: String) {
-        if (!code.matches(Regex("^[0-9]{5}$"))) {
-            showError("Введи все 5 цифр кода")
-            return
-        }
-        Thread {
-            val result = runCatching { botApi("/verify", JSONObject().put("phone", phone).put("code", code)) }
-            Handler(Looper.getMainLooper()).post {
-                if (parentActivity == null) return@post
-                val json = result.getOrNull()
-                if (json == null) {
-                    showError("Не удалось связаться с сервером. Попробуй ещё раз.")
-                } else if (json.optBoolean("ok", false)) {
-                    lazerVisualPhone = phone
-                    lazerBotTelegramId = json.optLong("telegram_id").toString()
-                    refreshList()
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Вход LAZERGRAM выполнен").show()
-                } else {
-                    showError("Код неверный или устарел. Получи новый код у бота.")
-                }
-            }
-        }.start()
     }
 
     private fun showError(text: String) {
@@ -370,7 +310,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             setText(initial)
             setSelection(text.length)
         }
-
         AlertDialog.Builder(ctx)
             .setTitle(title)
             .setView(input)
@@ -385,7 +324,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun confirmAddUsername(name: String) {
         val ctx = parentActivity ?: return
         val price = lazerUsernamePriceTon(name)
-
         AlertDialog.Builder(ctx)
             .setTitle("@$name")
             .setMessage("Цена: $price TON (локальных, оценка). Настоящий юзернейм не меняется. Добавить?")
@@ -407,14 +345,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun showMyUsernamesDialog() {
         val ctx = parentActivity ?: return
         val list = lazerExtraUsernames()
-
         if (list.isEmpty()) {
             showError("Дополнительных юзернеймов нет")
             return
         }
-
         val names = Array<CharSequence>(list.size) { "@" + list[it] }
-
         AlertDialog.Builder(ctx)
             .setTitle("Нажми на юзернейм, чтобы удалить")
             .setItems(names) { _, which ->
@@ -428,14 +363,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun showMyNftsDialog() {
         val ctx = parentActivity ?: return
         val list = lazerNftSlugs()
-
         if (list.isEmpty()) {
             showError("NFT пока нет")
             return
         }
-
         val names = Array<CharSequence>(list.size) { list[it] }
-
         AlertDialog.Builder(ctx)
             .setTitle("Нажми на NFT, чтобы удалить")
             .setItems(names) { _, which ->
@@ -450,6 +382,15 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         BulletinFactory.of(this).createErrorBulletin("Недостаточно локального баланса").show()
     }
 
+    /** Запрашивает ID премиум-эмодзи для значка. Пустое значение сбрасывает ID. */
+    private fun askBadgeId(name: String, onId: (Long) -> Unit) {
+        showTextDialog("ID эмодзи: $name", "", "Только цифры, например 5359407509327085568") { v ->
+            onId(v.filter { it.isDigit() }.toLongOrNull() ?: 0L)
+            LazerBadges.refresh(currentAccount)
+            listView.adapter?.update(true)
+        }
+    }
+
     private fun notifyBalanceChanged() {
         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starBalanceUpdated)
     }
@@ -457,15 +398,10 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun showNumberDialog(title: String, initial: String, decimal: Boolean, onValue: (BigDecimal) -> Unit) {
         val ctx = parentActivity ?: return
         val input = EditText(ctx).apply {
-            inputType = if (decimal) {
-                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            } else {
-                InputType.TYPE_CLASS_NUMBER
-            }
+            inputType = if (decimal) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL else InputType.TYPE_CLASS_NUMBER
             setText(initial)
             setSelection(text.length)
         }
-
         AlertDialog.Builder(ctx)
             .setTitle(title)
             .setView(input)
