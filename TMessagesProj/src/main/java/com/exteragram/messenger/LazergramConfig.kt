@@ -230,8 +230,10 @@ var lazerIosMode by BooleanPref(false)
 var lazerIosBackup by StringPref("")
 
 // ---- LAZERGRAM: режим призрака ----
-var lazerGhostRead by BooleanPref(false)      // не отправлять "прочитано"
-var lazerGhostTyping by BooleanPref(false)    // не отправлять "печатает..."
-var lazerGhostOnline by BooleanPref(false)    // не отправлять статус "в сети"
-var lazerGhostKeepDeleted by BooleanPref(false) // не стирать сообщения, удалённые собеседником у всех
+var lazerGhostRead by BooleanPref(true)      // не отправлять "прочитано"
+var lazerGhostTyping by BooleanPref(true)    // не отправлять "печатает..."
+var lazerGhostOnline by BooleanPref(true)    // не отправлять статус "в сети"
+var lazerGhostKeepDeleted by BooleanPref(true) // не стирать сообщения, удалённые собеседником у всех
+// один раз после обновления включаем призрака и режим iPhone (см. LazerBoot)
+var lazerBootV2 by BooleanPref(false)
 
