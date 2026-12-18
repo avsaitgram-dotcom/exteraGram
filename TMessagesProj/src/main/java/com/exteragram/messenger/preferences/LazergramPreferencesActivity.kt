@@ -156,11 +156,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Режим призрака"))
-        items.add(uCheck(LazerItem.GHOST_ALL, "Режим призрака: всё сразу", lazerGhostRead && lazerGhostTyping && lazerGhostOnline && lazerGhostKeepDeleted, "Включает четыре пункта ниже. Работает только на этом телефоне", searchable = false))
-        items.add(uCheck(LazerItem.GHOST_READ, "Не отмечать прочитанным", lazerGhostRead, "Собеседник не увидит, что ты прочитал сообщение. После перезапуска чаты могут снова показаться непрочитанными", searchable = false))
-        items.add(uCheck(LazerItem.GHOST_TYPING, "Не показывать, что печатаю", lazerGhostTyping, searchable = false))
-        items.add(uCheck(LazerItem.GHOST_ONLINE, "Не показывать, что я в сети", lazerGhostOnline, "Статус «в сети» не отправляется. Telegram всё равно может показать «был(а) недавно»", searchable = false))
-        items.add(uCheck(LazerItem.GHOST_DELETED, "Сохранять удалённые сообщения", lazerGhostKeepDeleted, "Если собеседник удалил сообщение у всех, оно остаётся у тебя на этом телефоне", searchable = false))
+        items.add(uCheck(LazerItem.GHOST_ALL, "Режим призрака", lazerGhostRead && lazerGhostTyping && lazerGhostOnline && lazerGhostKeepDeleted, "Не отмечает прочитанным, не показывает «печатает…» и «в сети», сохраняет удалённые собеседником сообщения. Работает только на этом телефоне", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Как на iPhone"))
