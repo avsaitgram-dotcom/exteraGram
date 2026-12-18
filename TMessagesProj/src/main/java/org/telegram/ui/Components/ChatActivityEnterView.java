@@ -6471,6 +6471,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (ignorePrevTextChange) {
                     return;
                 }
+                if (count > before) com.exteragram.messenger.LazerSparks.burst(messageEditText); // LAZERGRAM
 
                 boolean allowChangeToSmile = true;
                 int currentPage;
