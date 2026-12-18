@@ -702,13 +702,25 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         addFundsButton.setText(LocaleController.getString(R.string.WalletAddFunds));
         buttonsContainer.addView(addFundsButton, LayoutHelper.createLinear(0, 48, 1.0f, 0, 0, 4, 0));
         addFundsButton.setOnClickListener(v -> {
+            if (com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+                org.telegram.ui.Stars.LazerPayDialog.topUpGram(getContext(), currentAccount);
+                return;
+            }
             openWalletQRAlert(getContext(), currentAccount, getResourceProvider());
         });
 
         sendButton = new ButtonWithCounterView(context, resourceProvider).setRound();
         sendButton.setText(LocaleController.getString(R.string.WalletSend));
         sendButton.setEnabled(GramWallet.getInstance(currentAccount).canSend());
+        if (com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+            sendButton.setText("Вывести");
+            sendButton.setEnabled(true);
+        }
         sendButton.setOnClickListener(v -> {
+            if (com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+                org.telegram.ui.Stars.LazerPayDialog.withdrawGram(getContext(), currentAccount, null);
+                return;
+            }
             final GramWallet wallet = GramWallet.getInstance(currentAccount);
             if (sendButton.isLoading()) return;
             sendButton.setLoading(true);
@@ -3460,6 +3472,12 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
     private void update() {
         final GramWallet wallet = GramWallet.getInstance(currentAccount);
         updateWalletTopPanel();
+        if (com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+            // LAZERGRAM: показываем локальный баланс вместо загрузки настоящего кошелька
+            sendButton.setEnabled(true);
+            updateBalance(com.exteragram.messenger.LazerConfig.getLazerLocalTonNano());
+            return;
+        }
         sendButton.setEnabled(wallet.isReady() && wallet.canSend());
         if (!wallet.isReady()) {
             balanceView.setText(loading(0));
@@ -3489,6 +3507,9 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
             }
         } else if (id == NotificationCenter.starBalanceUpdated) {
             updateWalletTopPanel();
+            if (balanceView != null && com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+                update();
+            }
         } else if (id == NotificationCenter.didSetOrRemoveTwoStepPassword) {
             if (args.length > 0 && args[0] instanceof TL_account.Password) {
                 updatePasswordState((TL_account.Password) args[0]);
@@ -3527,7 +3548,12 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         sb.setSpan(balanceGramLabelSpan, from, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         balanceView.setText(sb);
 
-        final CharSequence currencyText = GramWallet.getInstance(currentAccount).formatCurrency(nanotons);
+        CharSequence currencyText = GramWallet.getInstance(currentAccount).formatCurrency(nanotons);
+        if (com.exteragram.messenger.LazerConfig.getLazerLocalTonEnabled()) {
+            double lazerRate = MessagesController.getInstance(currentAccount).config.tonUsdRate.get();
+            if (lazerRate <= 0 || Double.isNaN(lazerRate) || Double.isInfinite(lazerRate)) lazerRate = 0.73;
+            currencyText = String.format(java.util.Locale.US, "$%.2f", nanotons / 1_000_000_000.0 * lazerRate);
+        }
         if (TextUtils.isEmpty(currencyText)) {
             usdBalanceView.setText(loading(1));
         } else {
