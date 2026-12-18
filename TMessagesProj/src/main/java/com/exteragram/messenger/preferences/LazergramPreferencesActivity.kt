@@ -15,6 +15,10 @@ import com.exteragram.messenger.TransitionAnimation
 import com.exteragram.messenger.backup.PreferencesUtils
 import com.exteragram.messenger.glassMessageMenu
 import com.exteragram.messenger.headerBlurStyle
+import com.exteragram.messenger.lazerGhostKeepDeleted
+import com.exteragram.messenger.lazerGhostOnline
+import com.exteragram.messenger.lazerGhostRead
+import com.exteragram.messenger.lazerGhostTyping
 import com.exteragram.messenger.lazerIosBackup
 import com.exteragram.messenger.lazerIosMode
 import com.exteragram.messenger.transitionAnimation
@@ -91,6 +95,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         SHOP,
         CARD,
         MY_NFTS,
+        GHOST_ALL,
+        GHOST_READ,
+        GHOST_TYPING,
+        GHOST_ONLINE,
+        GHOST_DELETED,
         LIQUID_GLASS,
         IOS_MODE,
         GENERAL,
@@ -144,6 +153,14 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
         items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
         items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Плашка «Баланс» в профиле и карточка с наклоном, как в настоящем. Показывает число из «Количество TON»", searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Режим призрака"))
+        items.add(uCheck(LazerItem.GHOST_ALL, "Режим призрака: всё сразу", lazerGhostRead && lazerGhostTyping && lazerGhostOnline && lazerGhostKeepDeleted, "Включает четыре пункта ниже. Работает только на этом телефоне", searchable = false))
+        items.add(uCheck(LazerItem.GHOST_READ, "Не отмечать прочитанным", lazerGhostRead, "Собеседник не увидит, что ты прочитал сообщение. После перезапуска чаты могут снова показаться непрочитанными", searchable = false))
+        items.add(uCheck(LazerItem.GHOST_TYPING, "Не показывать, что печатаю", lazerGhostTyping, searchable = false))
+        items.add(uCheck(LazerItem.GHOST_ONLINE, "Не показывать, что я в сети", lazerGhostOnline, "Статус «в сети» не отправляется. Telegram всё равно может показать «был(а) недавно»", searchable = false))
+        items.add(uCheck(LazerItem.GHOST_DELETED, "Сохранять удалённые сообщения", lazerGhostKeepDeleted, "Если собеседник удалил сообщение у всех, оно остаётся у тебя на этом телефоне", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Как на iPhone"))
@@ -300,6 +317,17 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.MY_NFTS -> showMyNftsDialog()
             LazerItem.CARD -> toggleBooleanSettingAndRefresh(item) { lazerCardEnabled = it }
 
+            LazerItem.GHOST_ALL -> toggleBooleanSettingAndRefresh(item) {
+                lazerGhostRead = it
+                lazerGhostTyping = it
+                lazerGhostOnline = it
+                lazerGhostKeepDeleted = it
+                refreshList()
+            }
+            LazerItem.GHOST_READ -> toggleBooleanSettingAndRefresh(item) { lazerGhostRead = it; refreshList() }
+            LazerItem.GHOST_TYPING -> toggleBooleanSettingAndRefresh(item) { lazerGhostTyping = it; refreshList() }
+            LazerItem.GHOST_ONLINE -> toggleBooleanSettingAndRefresh(item) { lazerGhostOnline = it; refreshList() }
+            LazerItem.GHOST_DELETED -> toggleBooleanSettingAndRefresh(item) { lazerGhostKeepDeleted = it; refreshList() }
             LazerItem.LIQUID_GLASS -> {
                 if (Build.VERSION.SDK_INT < 33) {
                     showError("Жидкое стекло работает на Android 13 и новее")
@@ -337,22 +365,25 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS).toString(),
                 LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR).toString(),
                 headerBlurStyle.name,
-                glassMessageMenu.toString()
+                glassMessageMenu.toString(),
+                LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_SCALE).toString()
             ).joinToString("|")
             transitionAnimation = TransitionAnimation.SPRING
             headerBlurStyle = HeaderBlurStyle.PROGRESSIVE
             glassMessageMenu = true
             LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, true)
+            LiteMode.toggleFlag(LiteMode.FLAG_CHAT_SCALE, true)
             if (Build.VERSION.SDK_INT >= 33) LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, true)
         } else {
             val p = lazerIosBackup.split("|")
-            if (p.size == 5) {
+            if (p.size == 6) {
                 try {
                     transitionAnimation = TransitionAnimation.valueOf(p[0])
                     headerBlurStyle = HeaderBlurStyle.valueOf(p[3])
                     glassMessageMenu = p[4].toBoolean()
                     LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, p[1].toBoolean())
                     LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, p[2].toBoolean())
+                    LiteMode.toggleFlag(LiteMode.FLAG_CHAT_SCALE, p[5].toBoolean())
                 } catch (e: Exception) {
                     // прежние значения не прочитались: оставляем как есть
                 }
