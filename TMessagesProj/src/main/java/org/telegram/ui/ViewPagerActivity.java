@@ -507,9 +507,19 @@ public abstract class ViewPagerActivity extends BaseFragment {
             }
         }
 
+        private void resetPageEffects(View v) {
+            if (v != null) {
+                v.setScaleX(1f);
+                v.setScaleY(1f);
+                v.setAlpha(1f);
+            }
+        }
+
         @Override
         protected void onScrollEnd() {
             super.onScrollEnd();
+            resetPageEffects(viewPages[0]);
+            resetPageEffects(viewPages[1]);
             onViewPagerScrollEnd();
             checkFragmentsVisibility();
         }
@@ -522,6 +532,8 @@ public abstract class ViewPagerActivity extends BaseFragment {
         @Override
         protected void onItemSelected(View currentPage, View oldPage, int position, int oldPosition) {
             super.onItemSelected(currentPage, oldPage, position, oldPosition);
+            resetPageEffects(currentPage);
+            resetPageEffects(oldPage);
             checkFragmentsVisibility();
         }
 
@@ -545,7 +557,22 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
         @Override
         protected long getManualScrollDuration() {
-            return 320L;
+            return 560L;
+        }
+
+        // LAZERGRAM: страницы при переключении вкладок как в iOS: уменьшаются, гаснут и чуть уходят в параллакс
+        @Override
+        protected void setTranslationX(View view, float tx) {
+            final int w = getMeasuredWidth();
+            if (w > 0) {
+                final float p = Math.min(1f, Math.abs(tx) / w);
+                final float scale = 1f - 0.1f * p;
+                view.setScaleX(scale);
+                view.setScaleY(scale);
+                view.setAlpha(1f - 0.5f * p);
+                tx *= (1f - 0.12f * p);
+            }
+            super.setTranslationX(view, tx);
         }
 
         @Override
