@@ -229,3 +229,9 @@ fun lazerCardAddress(): String = "LAZERGRAMVISUALONLYNOTAREALWALLETADDRESS0000AA
 var lazerIosMode by BooleanPref(false)
 var lazerIosBackup by StringPref("")
 
+// ---- LAZERGRAM: режим призрака ----
+var lazerGhostRead by BooleanPref(false)      // не отправлять "прочитано"
+var lazerGhostTyping by BooleanPref(false)    // не отправлять "печатает..."
+var lazerGhostOnline by BooleanPref(false)    // не отправлять статус "в сети"
+var lazerGhostKeepDeleted by BooleanPref(false) // не стирать сообщения, удалённые собеседником у всех
+
