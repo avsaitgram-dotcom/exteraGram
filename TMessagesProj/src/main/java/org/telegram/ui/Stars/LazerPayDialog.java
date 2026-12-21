@@ -164,6 +164,7 @@ public class LazerPayDialog {
 
     /** Пополнение GRAM (TON): выбор суммы, потом тот же ввод карты. Вместо открытия Fragment. */
     public static void topUpGram(Context ctx, int account) {
+        if (org.telegram.ui.Gifts.LazerTopUp.topUpGram(ctx, account)) return;
         final long[] amounts = {10, 50, 100, 500, 1000, 10000};
         final CharSequence[] names = new CharSequence[amounts.length];
         for (int i = 0; i < amounts.length; i++) names[i] = amounts[i] + " GRAM";
