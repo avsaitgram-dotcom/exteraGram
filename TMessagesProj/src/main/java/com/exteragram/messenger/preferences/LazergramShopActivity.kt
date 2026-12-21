@@ -3,6 +3,9 @@ package com.exteragram.messenger.preferences
 import android.view.View
 import com.exteragram.messenger.lazerAddOwnedGift
 import com.exteragram.messenger.lazerLocalStars
+import com.exteragram.messenger.LazerCheckoutActivity
+import com.exteragram.messenger.LazerPay
+import com.exteragram.messenger.lazerPayEnabled
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.AlertDialog
@@ -61,7 +64,17 @@ class LazergramShopActivity : BasePreferencesActivity(), NotificationCenter.Noti
             .setTitle("Подарить себе (локально)")
             .setMessage("$name за ${gift.stars} локальных звёзд. Только на этом телефоне, настоящих звёзд не тратится.")
             .setPositiveButton("Подарить") { _, _ ->
-                if (gift.stars > lazerLocalStars) {
+                if (lazerPayEnabled) {
+                    // Checkout: способ «Звёзды» спишет локальный баланс, «Карта» и «СБП» его не трогают
+                    presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+                        title = name
+                        subtitle = "Подарок из магазина LAZERGRAM"
+                        cardAmount = "${gift.stars} ⭐ (демо)"
+                        stars = gift.stars.toLong()
+                        grantText = "$name добавлен в твой профиль (локально)"
+                        onGrant = Runnable { lazerAddOwnedGift(gift.id) }
+                    }))
+                } else if (gift.stars > lazerLocalStars) {
                     BulletinFactory.of(this).createErrorBulletin("Недостаточно локальных звёзд").show()
                 } else {
                     lazerLocalStars -= gift.stars

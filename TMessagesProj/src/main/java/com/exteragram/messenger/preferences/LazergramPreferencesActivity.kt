@@ -50,6 +50,9 @@ import com.exteragram.messenger.lazerVisualLazergramBadge
 import com.exteragram.messenger.lazerVisualMajorBadge
 import com.exteragram.messenger.lazerVisualFragmentBadge
 import com.exteragram.messenger.lazerVisualPhone
+import com.exteragram.messenger.LazerCheckoutActivity
+import com.exteragram.messenger.LazerPay
+import com.exteragram.messenger.lazerPayEnabled
 import com.exteragram.messenger.lazerVisualUsername
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
@@ -94,6 +97,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         BUY_NFT,
         SHOP,
         CARD,
+        TEST_PAY,
         MY_NFTS,
         GHOST_ALL,
         GHOST_READ,
@@ -153,6 +157,10 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(LazerItem.SHOP, "Магазин LAZERGRAM", subtext = "Все подарки из каталога: «покупаются» себе за локальные звёзды, даже дорогие", searchable = false))
         items.add(uButton(LazerItem.MY_NFTS, "Мои NFT в профиле", value = lazerNftSlugs().size.toString(), subtext = "Показываются возле аватарки и во вкладке подарков. Нажми, чтобы удалить", searchable = false))
         items.add(uCheck(LazerItem.CARD, "Карточка GRAM в профиле", lazerCardEnabled, "Плашка «Баланс» в профиле и карточка с наклоном, как в настоящем. Показывает число из «Количество TON»", searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Тестовая оплата"))
+        items.add(uButton(LazerItem.TEST_PAY, "Тестовая оплата", value = if (lazerPayEnabled) "Вкл" else "Выкл", subtext = "Карта 4242, 3-D Secure, чеки. Покупки NFT, подарков и Premium проходят через экран оплаты. Только визуально", showDivider = false, searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Режим призрака"))
@@ -288,6 +296,8 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 val slug = lazerNormalizeSlug(v)
                 if (slug == null) {
                     showError("Нужна ссылка вида t.me/nft/PlushPepe-1234")
+                } else if (lazerPayEnabled) {
+                    offerPaidNft(slug)
                 } else {
                     lazerAddNftSlug(slug)
                 }
@@ -299,7 +309,17 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 } else {
                     showNumberDialog("Цена в локальных звёздах", "", false) { price ->
                         val cost = price.toLong()
-                        if (cost > lazerLocalStars) {
+                        if (lazerPayEnabled) {
+                            // оплата через экран Checkout: «Звёзды» спишет локальный баланс, «Карта» и «СБП» его не трогают
+                            presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+                                title = slug
+                                subtitle = "Покупка NFT"
+                                cardAmount = "$cost ⭐ (демо)"
+                                stars = cost
+                                grantText = "NFT добавлен в твой профиль (локально)"
+                                onGrant = Runnable { lazerAddNftSlug(slug) }
+                            }))
+                        } else if (cost > lazerLocalStars) {
                             showNotEnough()
                         } else {
                             lazerLocalStars -= cost
@@ -310,6 +330,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 }
             }
             LazerItem.SHOP -> presentFragment(LazergramShopActivity())
+            LazerItem.TEST_PAY -> presentFragment(LazergramTestPayActivity())
             LazerItem.MY_NFTS -> showMyNftsDialog()
             LazerItem.CARD -> toggleBooleanSettingAndRefresh(item) { lazerCardEnabled = it }
 
@@ -469,6 +490,29 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                 refreshList()
             }
             .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    /** «Добавить NFT по ссылке»: сразу или через тестовую оплату. */
+    private fun offerPaidNft(slug: String) {
+        val ctx = parentActivity ?: return
+        AlertDialog.Builder(ctx)
+            .setTitle(slug)
+            .setItems(arrayOf<CharSequence>("Добавить сразу", "Оплатить тестовой картой")) { _, which ->
+                if (which == 0) {
+                    lazerAddNftSlug(slug)
+                    refreshList()
+                } else {
+                    presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+                        title = slug
+                        subtitle = "NFT по ссылке"
+                        cardAmount = "1,00 $ (демо)"
+                        grantText = "NFT добавлен в твой профиль (локально)"
+                        onGrant = Runnable { lazerAddNftSlug(slug) }
+                    }))
+                }
+            }
+            .setNegativeButton("Отмена", null)
             .show()
     }
 
