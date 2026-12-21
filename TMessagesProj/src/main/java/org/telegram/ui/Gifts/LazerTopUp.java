@@ -12,12 +12,17 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.exteragram.messenger.LazerConfig;
+import com.exteragram.messenger.LazerCheckoutActivity;
+import com.exteragram.messenger.LazerPay;
+import com.exteragram.messenger.LazerPayConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.math.BigDecimal;
@@ -39,6 +44,24 @@ public class LazerTopUp {
     public static void buyStars(Activity activity, int account, long stars, long amountMinor, String currency, Utilities.Callback2<Boolean, String> whenDone) {
         final String price = new BigDecimal(amountMinor).movePointLeft(2).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
                 + " " + (currency == null ? "USD" : currency);
+        final BaseFragment host = LaunchActivity.getSafeLastFragment();
+        if (LazerPayConfig.getLazerPayEnabled() && host != null) {
+            final LazerPay.Request r = new LazerPay.Request();
+            r.title = stars + " звёзд";
+            r.subtitle = "Звёзды Telegram";
+            r.cardAmount = price;
+            r.grantText = "+" + stars + " ⭐ на локальный баланс";
+            r.onGrant = () -> {
+                final long now = LazerConfig.getLazerLocalStars();
+                LazerConfig.setLazerLocalStars(Math.min(now + stars, 999_999_999_999L));
+                LazerConfig.setLazerLocalStarsEnabled(true);
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.starBalanceUpdated);
+            };
+            // шторка выбора пакета закрывается сама: для неё это «отмена» без ошибки
+            if (whenDone != null) whenDone.run(false, null);
+            LazerCheckoutActivity.open(host, r);
+            return;
+        }
         cardDialog(activity, "Купить " + stars + " звёзд", "К оплате: " + price + " (демо, деньги не списываются)", () -> {
             final long now = LazerConfig.getLazerLocalStars();
             LazerConfig.setLazerLocalStars(Math.min(now + stars, 999_999_999_999L));
@@ -52,7 +75,7 @@ public class LazerTopUp {
 
     /** Пополнение GRAM (вместо открытия Fragment). Возвращает false, если локальный GRAM выключен. */
     public static boolean topUpGram(Context context, int account) {
-        if (context == null || !LazerConfig.getLazerLocalTonEnabled()) {
+        if (context == null) {
             return false;
         }
         final String[] labels = new String[GRAM_PACKS.length];
@@ -63,6 +86,24 @@ public class LazerTopUp {
                 .setTitle("Пополнить GRAM")
                 .setItems(labels, (dialog, which) -> {
                     final long gram = GRAM_PACKS[which];
+                    final BaseFragment host = LaunchActivity.getSafeLastFragment();
+                    if (LazerPayConfig.getLazerPayEnabled() && host != null) {
+                        final LazerPay.Request r = new LazerPay.Request();
+                        r.title = gram + " GRAM";
+                        r.subtitle = "Пополнение через Fragment";
+                        r.cardAmount = "$" + (gram * GRAM_PRICE_USD);
+                        r.grantText = "+" + gram + " GRAM на локальный баланс";
+                        r.onGrant = () -> {
+                            final long add = gram * 1_000_000_000L;
+                            final long now = LazerConfig.getLazerLocalTonNano();
+                            LazerConfig.setLazerLocalTonEnabled(true);
+                            LazerConfig.setLazerLocalTonNano(now > Long.MAX_VALUE - add ? Long.MAX_VALUE : now + add);
+                            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.starBalanceUpdated);
+                        };
+                        LazerCheckoutActivity.open(host, r);
+                        return;
+                    }
+                    LazerConfig.setLazerLocalTonEnabled(true);
                     cardDialog(context, "Купить " + gram + " GRAM", "К оплате: $" + (gram * GRAM_PRICE_USD) + " (демо, деньги не списываются)", () -> {
                         final long add = gram * 1_000_000_000L;
                         final long now = LazerConfig.getLazerLocalTonNano();
