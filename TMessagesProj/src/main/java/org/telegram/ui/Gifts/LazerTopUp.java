@@ -42,8 +42,11 @@ public class LazerTopUp {
 
     /** Покупка звёзд из стандартного окна «Купить звёзды». */
     public static void buyStars(Activity activity, int account, long stars, long amountMinor, String currency, Utilities.Callback2<Boolean, String> whenDone) {
-        final String price = new BigDecimal(amountMinor).movePointLeft(2).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+        final String usdText = new BigDecimal(amountMinor).movePointLeft(2).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
                 + " " + (currency == null ? "USD" : currency);
+        // для USD показываем и тенге по курсу из настроек
+        final String price = (currency == null || "USD".equalsIgnoreCase(currency))
+                ? LazerPay.kzt(amountMinor / 100.0) + " (" + usdText + ")" : usdText;
         final BaseFragment host = LaunchActivity.getSafeLastFragment();
         if (LazerPayConfig.getLazerPayEnabled() && host != null) {
             final LazerPay.Request r = new LazerPay.Request();
@@ -80,7 +83,7 @@ public class LazerTopUp {
         }
         final String[] labels = new String[GRAM_PACKS.length];
         for (int i = 0; i < GRAM_PACKS.length; i++) {
-            labels[i] = GRAM_PACKS[i] + " GRAM  ·  $" + (GRAM_PACKS[i] * GRAM_PRICE_USD);
+            labels[i] = GRAM_PACKS[i] + " GRAM  ·  " + LazerPay.kzt(GRAM_PACKS[i] * GRAM_PRICE_USD);
         }
         new AlertDialog.Builder(context)
                 .setTitle("Пополнить GRAM")
@@ -91,7 +94,7 @@ public class LazerTopUp {
                         final LazerPay.Request r = new LazerPay.Request();
                         r.title = gram + " GRAM";
                         r.subtitle = "Пополнение через Fragment";
-                        r.cardAmount = "$" + (gram * GRAM_PRICE_USD);
+                        r.cardAmount = LazerPay.kzt(gram * GRAM_PRICE_USD) + " ($" + (gram * GRAM_PRICE_USD) + ")";
                         r.grantText = "+" + gram + " GRAM на локальный баланс";
                         r.onGrant = () -> {
                             final long add = gram * 1_000_000_000L;

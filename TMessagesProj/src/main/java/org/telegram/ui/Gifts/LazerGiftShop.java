@@ -3,7 +3,10 @@ package org.telegram.ui.Gifts;
 import android.content.Context;
 import android.text.TextUtils;
 
+import com.exteragram.messenger.LazerCheckoutActivity;
 import com.exteragram.messenger.LazerConfig;
+import com.exteragram.messenger.LazerPay;
+import com.exteragram.messenger.LazerPayConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessageObject;
@@ -17,6 +20,8 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Stars.LazerGiftMessages;
 import org.telegram.ui.Stars.LazerNftCache;
@@ -148,6 +153,34 @@ public class LazerGiftShop {
     }
 
     public static void confirmNft(Context ctx, int account, long dialogId, TL_stars.TL_starGiftUnique u, BulletinFactory bulletins, Runnable onBought) {
+        // LAZERGRAM: оплата как в настоящем окне, но за локальные звёзды или локальный GRAM
+        final BaseFragment host = LaunchActivity.getSafeLastFragment();
+        if (LazerPayConfig.getLazerPayEnabled() && host != null) {
+            final long stars = u.resale_ton_only ? 0 : starsPrice(u);
+            final long nano = tonNanoPrice(u);
+            final LazerPay.Request r = new LazerPay.Request();
+            r.title = title(u) + " #" + u.num;
+            r.subtitle = where(account, dialogId).trim();
+            r.stars = stars;
+            r.tonNano = nano;
+            r.onlyBalance = true;
+            r.defaultMethod = stars > 0 ? LazerPay.Method.STARS : LazerPay.Method.TON;
+            r.cardAmount = priceText(u);
+            r.grantText = "NFT добавлен (локально, на этом устройстве)";
+            r.onGrant = () -> {
+                LazerNftCache.put(u.slug, u);
+                if (isSelf(account, dialogId)) {
+                    LazerConfig.lazerAddNftSlug(u.slug);
+                } else {
+                    LazerConfig.lazerAddGifted(dialogId, u.slug);
+                    LazerGiftMessages.sendNft(account, dialogId, u);
+                }
+                balanceChanged(account);
+                if (onBought != null) onBought.run();
+            };
+            LazerCheckoutActivity.open(host, r);
+            return;
+        }
         final StringBuilder info = new StringBuilder();
         info.append("Цена: ").append(priceText(u)).append(" (локальные, настоящие не тратятся).\n");
         if (u.availability_total > 0) {
