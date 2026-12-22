@@ -47,3 +47,9 @@ var lazerPayReceipts by StringPref("")
 
 /** Курс тенге за 1 USD для подписей цен («₸»). Меняется в «Тестовая оплата → Курс тенге». */
 var lazerPayKztRate by IntegerPref(455)
+
+/** Автооплата тестовой картой: без ручного ввода. */
+var lazerPayAuto by BooleanPref(false)
+
+/** Тихая автооплата: без экрана, только тост и вибрация. */
+var lazerPayQuiet by BooleanPref(false)
