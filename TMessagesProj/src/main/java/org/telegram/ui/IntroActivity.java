@@ -245,6 +245,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
         TextureView textureView = new TextureView(context);
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        // LAZERGRAM: своя картинка вместо анимированного самолётика
+        textureView.setAlpha(0f);
+        android.widget.ImageView lazerIcon = new android.widget.ImageView(context);
+        lazerIcon.setImageResource(R.drawable.lazer_intro_icon);
+        frameLayout2.addView(lazerIcon, LayoutHelper.createFrame(150, 150, Gravity.CENTER));
+
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
