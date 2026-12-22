@@ -201,6 +201,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         }
 
         public RadialGradient gradient;
+        /** LAZERGRAM: горизонтальный масштаб для вращения вокруг вертикальной оси (1 = анфас). */
+        public float spinX = 1f;
         public final Matrix gradientMatrix = new Matrix();
         public Paint gradientPaint;
         public AnimatedEmojiDrawable emojiDrawable;
@@ -232,7 +234,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             canvas.translate(cx, cy);
             canvas.rotate(rotate);
             final float scale = ascale * bounce.getScale(0.1f);
-            canvas.scale(scale, scale);
+            canvas.scale(scale * spinX, scale);
             particles.process();
             particles.draw(canvas, color, alpha);
             if (gradientPaint != null) {
@@ -428,6 +430,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         float expandScale = expandY / maxExpandY;
         float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
 
+        boolean animating = false;
         for (int i = 0; i < gifts.size(); ++i) {
             final Gift gift = gifts.get(i);
             final float enter = gift.animatedFloat.set(1.0f);
@@ -490,10 +493,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 scale = AndroidUtilities.lerp(scale / 2f, scale, collapse);
             }
 
+            // LAZERGRAM: NFT возле аватарки крутится как монета и слегка покачивается
+            final float phase = (android.os.SystemClock.uptimeMillis() % 4200L) / 4200f * 2f * (float) Math.PI + gift.position * 1.1f;
+            gift.spinX = Math.max(0.12f, Math.abs((float) Math.cos(phase)));
+            gy += (float) Math.sin(phase * 0.5f) * dp(1.5f);
+            animating = true;
+
             gift.draw(canvas, gx, gy, scale, 0, alpha, 1f);
         }
 
         canvas.restore();
+        if (animating) postInvalidateOnAnimation();
     }
 
     public Gift getGiftUnder(float x, float y) {
