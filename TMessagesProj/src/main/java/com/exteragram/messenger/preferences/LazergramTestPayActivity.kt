@@ -1,6 +1,8 @@
 package com.exteragram.messenger.preferences
 
+import android.text.InputType
 import android.view.View
+import android.widget.EditText
 import com.exteragram.messenger.lazerLocalPremium
 import com.exteragram.messenger.LazerCheckoutActivity
 import com.exteragram.messenger.LazerPay
@@ -10,6 +12,7 @@ import com.exteragram.messenger.lazerPayCardStyle
 import com.exteragram.messenger.lazerPayEnabled
 import com.exteragram.messenger.lazerPayFail
 import com.exteragram.messenger.lazerPayFailType
+import com.exteragram.messenger.lazerPayKztRate
 import com.exteragram.messenger.lazerPayNetwork
 import com.exteragram.messenger.lazerPayShowCvv
 import com.exteragram.messenger.lazerPayShowReceipt
@@ -25,7 +28,7 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
 
     enum class PayItem {
         ENABLED, AUTOFILL, STYLE, NETWORK, SHOW_CVV, SECURE_3DS, FAIL, FAIL_TYPE, SOUND, SHOW_RECEIPT,
-        RECEIPTS, PREVIEW, BUY_PREMIUM
+        RECEIPTS, PREVIEW, BUY_PREMIUM, KZT_RATE
     }
 
     override fun getTitle(): String = "Тестовая оплата"
@@ -49,6 +52,10 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader("Чеки"))
         items.add(uCheck(PayItem.SHOW_RECEIPT, "Показывать чек", lazerPayShowReceipt, "Чек на экране успеха. В список он сохраняется всегда", searchable = false))
         items.add(uButton(PayItem.RECEIPTS, "Последние чеки", value = LazerPay.loadReceipts().size.toString(), subtext = "Хранятся только на этом устройстве: последние 4 цифры и срок, без полного номера и CVV", showDivider = false, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Цены"))
+        items.add(uButton(PayItem.KZT_RATE, "Курс тенге", value = "$lazerPayKztRate ₸ за 1 $", subtext = "По нему считаются цены в ₸: звезда = 0,02 $", showDivider = false, searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Проверить"))
@@ -75,13 +82,14 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
             PayItem.PREVIEW -> presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
                 title = "Тестовый платёж"
                 subtitle = "Проверка экрана оплаты"
-                cardAmount = "1,00 $"
+                cardAmount = LazerPay.kzt(1.0)
                 grantText = "Ничего не выдано: это проверка"
             }))
+            PayItem.KZT_RATE -> askRate()
             PayItem.BUY_PREMIUM -> presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
                 title = "LAZERGRAM Premium"
                 subtitle = "Локальный статус на этом устройстве"
-                cardAmount = "299 ₽ / мес (демо)"
+                cardAmount = LazerPay.kzt(4.99) + " / мес"
                 grantText = "Локальный Premium включён"
                 onGrant = Runnable {
                     lazerLocalPremium = true
@@ -90,6 +98,27 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
                 }
             }))
         }
+    }
+
+    private fun askRate() {
+        val ctx = parentActivity ?: return
+        val input = EditText(ctx).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(lazerPayKztRate.toString())
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle("Курс тенге за 1 $")
+            .setView(input)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val v = input.text.toString().trim().toIntOrNull()
+                if (v != null && v in 1..100000) {
+                    lazerPayKztRate = v
+                    listView.adapter?.update(true)
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun pick(title: String, names: List<String>, current: Int, onPick: (Int) -> Unit) {

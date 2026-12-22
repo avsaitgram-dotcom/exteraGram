@@ -69,7 +69,7 @@ class LazergramShopActivity : BasePreferencesActivity(), NotificationCenter.Noti
                     presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
                         title = name
                         subtitle = "Подарок из магазина LAZERGRAM"
-                        cardAmount = "${gift.stars} ⭐ (демо)"
+                        cardAmount = "${gift.stars} ⭐ · ${LazerPay.starsKzt(gift.stars.toLong())}"
                         stars = gift.stars.toLong()
                         grantText = "$name добавлен в твой профиль (локально)"
                         onGrant = Runnable { lazerAddOwnedGift(gift.id) }

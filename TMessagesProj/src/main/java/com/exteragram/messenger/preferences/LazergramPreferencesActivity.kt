@@ -314,7 +314,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                             presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
                                 title = slug
                                 subtitle = "Покупка NFT"
-                                cardAmount = "$cost ⭐ (демо)"
+                                cardAmount = "$cost ⭐ · ${LazerPay.starsKzt(cost)}"
                                 stars = cost
                                 grantText = "NFT добавлен в твой профиль (локально)"
                                 onGrant = Runnable { lazerAddNftSlug(slug) }
@@ -506,7 +506,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
                         title = slug
                         subtitle = "NFT по ссылке"
-                        cardAmount = "1,00 $ (демо)"
+                        cardAmount = LazerPay.kzt(1.0)
                         grantText = "NFT добавлен в твой профиль (локально)"
                         onGrant = Runnable { lazerAddNftSlug(slug) }
                     }))
