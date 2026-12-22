@@ -5,6 +5,7 @@ import com.exteragram.messenger.lazerAddOwnedGift
 import com.exteragram.messenger.lazerLocalStars
 import com.exteragram.messenger.LazerCheckoutActivity
 import com.exteragram.messenger.LazerPay
+import com.exteragram.messenger.LazerPayment
 import com.exteragram.messenger.lazerPayEnabled
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
@@ -66,7 +67,7 @@ class LazergramShopActivity : BasePreferencesActivity(), NotificationCenter.Noti
             .setPositiveButton("Подарить") { _, _ ->
                 if (lazerPayEnabled) {
                     // Checkout: способ «Звёзды» спишет локальный баланс, «Карта» и «СБП» его не трогают
-                    presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+                    LazerPayment.pay(this, (LazerPay.Request().apply {
                         title = name
                         subtitle = "Подарок из магазина LAZERGRAM"
                         cardAmount = "${gift.stars} ⭐ · ${LazerPay.starsKzt(gift.stars.toLong())}"

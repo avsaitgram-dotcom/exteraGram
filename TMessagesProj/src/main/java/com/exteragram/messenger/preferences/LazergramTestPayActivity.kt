@@ -6,8 +6,11 @@ import android.widget.EditText
 import com.exteragram.messenger.lazerLocalPremium
 import com.exteragram.messenger.LazerCheckoutActivity
 import com.exteragram.messenger.LazerPay
+import com.exteragram.messenger.LazerPayment
 import com.exteragram.messenger.lazerPay3ds
 import com.exteragram.messenger.lazerPayAutofill
+import com.exteragram.messenger.lazerPayAuto
+import com.exteragram.messenger.lazerPayQuiet
 import com.exteragram.messenger.lazerPayCardStyle
 import com.exteragram.messenger.lazerPayEnabled
 import com.exteragram.messenger.lazerPayFail
@@ -28,7 +31,7 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
 
     enum class PayItem {
         ENABLED, AUTOFILL, STYLE, NETWORK, SHOW_CVV, SECURE_3DS, FAIL, FAIL_TYPE, SOUND, SHOW_RECEIPT,
-        RECEIPTS, PREVIEW, BUY_PREMIUM, KZT_RATE
+        RECEIPTS, PREVIEW, BUY_PREMIUM, KZT_RATE, AUTO_PAY, QUIET_PAY
     }
 
     override fun getTitle(): String = "Тестовая оплата"
@@ -43,6 +46,8 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Поведение оплаты"))
+        items.add(uCheck(PayItem.AUTO_PAY, "Автооплата тестовой картой", lazerPayAuto, "Без ввода карты и 3-D Secure. Работает при включённой «Тестовой карте»", searchable = false))
+        items.add(uCheck(PayItem.QUIET_PAY, "Тихая оплата", lazerPayQuiet, "Без экрана: только тост и вибрация", searchable = false))
         items.add(uCheck(PayItem.SECURE_3DS, "Симулировать 3-D Secure", lazerPay3ds, "Перед оплатой картой просит код 000", searchable = false))
         items.add(uCheck(PayItem.FAIL, "Симулировать ошибку", lazerPayFail, "Оплата картой или СБП будет отклоняться, чтобы проверить экран ошибки", searchable = false))
         items.add(uButton(PayItem.FAIL_TYPE, "Тип ошибки", value = if (lazerPayFailType == 1) "Недостаточно средств" else "Карта отклонена", searchable = false))
@@ -86,7 +91,9 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
                 grantText = "Ничего не выдано: это проверка"
             }))
             PayItem.KZT_RATE -> askRate()
-            PayItem.BUY_PREMIUM -> presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+            PayItem.AUTO_PAY -> toggleBooleanSettingAndRefresh(item) { lazerPayAuto = it }
+            PayItem.QUIET_PAY -> toggleBooleanSettingAndRefresh(item) { lazerPayQuiet = it }
+            PayItem.BUY_PREMIUM -> LazerPayment.pay(this, (LazerPay.Request().apply {
                 title = "LAZERGRAM Premium"
                 subtitle = "Локальный статус на этом устройстве"
                 cardAmount = LazerPay.kzt(4.99) + " / мес"

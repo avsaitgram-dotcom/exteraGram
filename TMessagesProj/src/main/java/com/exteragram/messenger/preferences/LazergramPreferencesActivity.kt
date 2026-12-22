@@ -52,6 +52,7 @@ import com.exteragram.messenger.lazerVisualFragmentBadge
 import com.exteragram.messenger.lazerVisualPhone
 import com.exteragram.messenger.LazerCheckoutActivity
 import com.exteragram.messenger.LazerPay
+import com.exteragram.messenger.LazerPayment
 import com.exteragram.messenger.lazerPayEnabled
 import com.exteragram.messenger.lazerVisualUsername
 import com.exteragram.messenger.plugins.PluginsController
@@ -311,7 +312,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                         val cost = price.toLong()
                         if (lazerPayEnabled) {
                             // оплата через экран Checkout: «Звёзды» спишет локальный баланс, «Карта» и «СБП» его не трогают
-                            presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+                            LazerPayment.pay(this, (LazerPay.Request().apply {
                                 title = slug
                                 subtitle = "Покупка NFT"
                                 cardAmount = "$cost ⭐ · ${LazerPay.starsKzt(cost)}"
@@ -503,7 +504,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     lazerAddNftSlug(slug)
                     refreshList()
                 } else {
-                    presentFragment(LazerCheckoutActivity(LazerPay.Request().apply {
+                    LazerPayment.pay(this, (LazerPay.Request().apply {
                         title = slug
                         subtitle = "NFT по ссылке"
                         cardAmount = LazerPay.kzt(1.0)
