@@ -718,6 +718,15 @@ public class WalletCardComponent extends FrameLayout implements NotificationCent
         }
     }
 
+    /** LAZERGRAM: shows the local (device-only) GRAM balance on the card, usdText is the line under the balance. */
+    public void setLazerLocal(String holder, long nanotons, CharSequence usdText) {
+        setCardHolder(holder);
+        setCardBalance(currentAccount, nanotons);
+        if (!TextUtils.isEmpty(usdText)) {
+            usdBalanceView.setText(usdText, false);
+        }
+    }
+
     private void setWalletBalance(GramWallet wallet, long nanotons) {
         setCardBalance(wallet.currentAccount, nanotons);
     }
