@@ -5053,7 +5053,26 @@ public class LocaleController {
     }
 
     @Nullable
+    // LAZERGRAM: брендинг в тексте интерфейса, включая облачные языковые пакеты
+    private static final java.util.regex.Pattern LAZER_BRAND = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_./@#])Telegram(?![A-Za-z0-9_]|\\.[A-Za-z])");
+
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
+        final String value = getStringV2Raw(key, stringRes, fallback);
+        if (value == null || !value.contains("Telegram")) return value;
+        String name = key;
+        if (name == null && stringRes != 0) {
+            try {
+                name = ApplicationLoader.applicationContext.getResources().getResourceEntryName(stringRes);
+            } catch (Exception ignored) {}
+        }
+        // коды входа и юридические тексты относятся к настоящему Telegram
+        if (name != null && (name.contains("SentApp") || name.contains("Terms") || name.contains("Privacy") || name.contains("Url") || name.contains("Link"))) {
+            return value;
+        }
+        return LAZER_BRAND.matcher(value).replaceAll("LAZERGRAM");
+    }
+
+    private String getStringV2Raw(String key, @StringRes int stringRes, String fallback) {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
