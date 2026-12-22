@@ -178,7 +178,7 @@ public class LazerGiftShop {
                 balanceChanged(account);
                 if (onBought != null) onBought.run();
             };
-            LazerCheckoutActivity.open(host, r);
+            com.exteragram.messenger.LazerPayment.pay(host, r);
             return;
         }
         final StringBuilder info = new StringBuilder();

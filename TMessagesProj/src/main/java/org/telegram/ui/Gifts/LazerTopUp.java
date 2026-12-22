@@ -51,7 +51,7 @@ public class LazerTopUp {
         if (LazerPayConfig.getLazerPayEnabled() && host != null) {
             final LazerPay.Request r = new LazerPay.Request();
             r.title = stars + " звёзд";
-            r.subtitle = "Звёзды Telegram";
+            r.subtitle = "Звёзды LAZERGRAM";
             r.cardAmount = price;
             r.grantText = "+" + stars + " ⭐ на локальный баланс";
             r.onGrant = () -> {
@@ -62,7 +62,7 @@ public class LazerTopUp {
             };
             // шторка выбора пакета закрывается сама: для неё это «отмена» без ошибки
             if (whenDone != null) whenDone.run(false, null);
-            LazerCheckoutActivity.open(host, r);
+            com.exteragram.messenger.LazerPayment.pay(host, r);
             return;
         }
         cardDialog(activity, "Купить " + stars + " звёзд", "К оплате: " + price + " (демо, деньги не списываются)", () -> {
@@ -103,7 +103,7 @@ public class LazerTopUp {
                             LazerConfig.setLazerLocalTonNano(now > Long.MAX_VALUE - add ? Long.MAX_VALUE : now + add);
                             NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.starBalanceUpdated);
                         };
-                        LazerCheckoutActivity.open(host, r);
+                        com.exteragram.messenger.LazerPayment.pay(host, r);
                         return;
                     }
                     LazerConfig.setLazerLocalTonEnabled(true);
