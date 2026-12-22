@@ -52,6 +52,10 @@ public final class LazerPay {
         /** Что показать после выдачи, например «NFT добавлен в профиль». */
         public String grantText = "";
         public Runnable onGrant;
+        /** Какой способ выбран при открытии. */
+        public Method defaultMethod = Method.CARD;
+        /** true: только «Звёзды» и «TON» (локальный баланс), без «Карта» и «СБП». Для покупки NFT. */
+        public boolean onlyBalance;
     }
 
     public static class Receipt {
@@ -62,6 +66,35 @@ public final class LazerPay {
         public String amount = "";
         public String title = "";
         public String method = "";
+    }
+
+    // ---------- деньги и тенге ----------
+
+    /** Условная цена звезды в USD (только для подписей). */
+    public static final double STAR_USD = 0.02;
+
+    public static String groups(long v) {
+        return String.format(Locale.US, "%,d", v).replace(',', '\u00A0');
+    }
+
+    /** 18000.0 USD -> «8 190 000 ₸» по курсу из настроек. */
+    public static String kzt(double usd) {
+        final int rate = Math.max(1, LazerPayConfig.getLazerPayKztRate());
+        return groups(Math.round(usd * rate)) + " \u20B8";
+    }
+
+    public static String starsKzt(long stars) {
+        return kzt(stars * STAR_USD);
+    }
+
+    /** «50 000 ⭐ · 450 000 ₸» для списков покупки. */
+    public static String starsPackLabel(long stars) {
+        return groups(stars) + " \u2B50  \u00B7  " + starsKzt(stars);
+    }
+
+    /** Шестизначный код авторизации для чека, стабильный для одного ID. */
+    public static String authCode(String receiptId) {
+        return String.format(Locale.US, "%06d", Math.abs(receiptId.hashCode()) % 1_000_000);
     }
 
     // ---------- карта ----------

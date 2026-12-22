@@ -37,7 +37,9 @@ public class LazerReceiptView extends LinearLayout {
         row(context, "Способ", r.method, false);
         if (!r.last4.isEmpty()) row(context, "Карта", "•••• " + r.last4 + "  ·  " + r.expiry, false);
         row(context, "Сумма", r.amount, true);
+        row(context, "Статус", "Исполнен", false);
         row(context, "Дата", LazerPay.formatDate(r.time), false);
+        row(context, "Код авторизации", LazerPay.authCode(r.id), false);
         row(context, "ID", r.id, false);
 
         final TextView foot = new TextView(context);

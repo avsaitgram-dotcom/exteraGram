@@ -64,7 +64,8 @@ public class LazerCheckoutActivity extends BaseFragment {
     private LinearLayout content, cardSection;
     private LazerBankCardView cardView;
     private EditText numberField, expiryField, cvvField, holderField;
-    private TextView errorText, infoText, amountText;
+    private TextView errorText, infoText, amountText, amountSub;
+    private String sbpBank = "";
     private final TextView[] chips = new TextView[4];
     private ButtonWithCounterView payButton;
 
@@ -138,7 +139,12 @@ public class LazerCheckoutActivity extends BaseFragment {
 
         applyCardSettings();
         if (LazerPayConfig.getLazerPayAutofill()) fillTestCard();
-        selectMethod(LazerPay.Method.CARD, false);
+        if (request.onlyBalance && request.stars <= 0 && request.tonNano <= 0) request.onlyBalance = false;
+        if (request.onlyBalance) {
+            chips[LazerPay.Method.CARD.ordinal()].setVisibility(View.GONE);
+            chips[LazerPay.Method.SBP.ordinal()].setVisibility(View.GONE);
+        }
+        selectMethod(available(request.defaultMethod) ? request.defaultMethod : LazerPay.Method.CARD, false);
         return fragmentView;
     }
 
@@ -244,6 +250,11 @@ public class LazerCheckoutActivity extends BaseFragment {
         amountText.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         amountText.setPadding(0, dp(10), 0, 0);
         p.addView(amountText);
+        amountSub = new TextView(c);
+        amountSub.setTextSize(14);
+        amountSub.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        amountSub.setVisibility(View.GONE);
+        p.addView(amountSub);
         content.addView(p);
     }
 
@@ -273,7 +284,7 @@ public class LazerCheckoutActivity extends BaseFragment {
         switch (m) {
             case STARS: return request.stars > 0;
             case TON: return request.tonNano > 0;
-            default: return true;
+            default: return !request.onlyBalance;
         }
     }
 
@@ -320,6 +331,12 @@ public class LazerCheckoutActivity extends BaseFragment {
         }
         final String amount = amountFor(m);
         amountText.setText(amount);
+        if (m == LazerPay.Method.STARS && request.stars > 0) {
+            amountSub.setText("\u2248 " + LazerPay.starsKzt(request.stars));
+            amountSub.setVisibility(View.VISIBLE);
+        } else {
+            amountSub.setVisibility(View.GONE);
+        }
         payButton.setText("Оплатить " + amount, animate);
     }
 
@@ -559,7 +576,7 @@ public class LazerCheckoutActivity extends BaseFragment {
                 break;
             }
             case SBP:
-                startFlow(false);
+                pickSbpBank();
                 break;
             case STARS:
                 if (!LazerConfig.getLazerLocalStarsEnabled()) { showError("Локальные звёзды выключены", "Включи их в настройках LAZERGRAM"); return; }
@@ -574,9 +591,24 @@ public class LazerCheckoutActivity extends BaseFragment {
         }
     }
 
+    private static final String[] SBP_BANKS = {"Kaspi Bank", "Halyk Bank", "Сбербанк", "Т-Банк", "Альфа-Банк", "ВТБ"};
+
+    private void pickSbpBank() {
+        final Context ctx = getParentActivity();
+        if (ctx == null) return;
+        new org.telegram.ui.ActionBar.AlertDialog.Builder(ctx)
+                .setTitle("Выбери банк")
+                .setItems(SBP_BANKS, (d, which) -> {
+                    sbpBank = SBP_BANKS[which];
+                    startFlow(false);
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
     private void startFlow(boolean card) {
         stage = Stage.CHECKING;
-        showOverlay(progressView(card ? "Проверка карты…" : "Подтверждение в банке…", card ? "Связываемся с банком (демо)" : "Оплата через СБП (демо)"));
+        showOverlay(progressView(card ? "Проверка карты…" : "Подтверждение в банке…", card ? "Проверяем реквизиты и лимиты (демо)" : "Открываем " + sbpBank + " (демо)"));
         later(card ? 900 : 1200, () -> {
             if (card && LazerPayConfig.getLazerPay3ds()) show3ds(); else process();
         });
@@ -590,7 +622,8 @@ public class LazerCheckoutActivity extends BaseFragment {
 
     private void process() {
         stage = Stage.PROCESSING;
-        showOverlay(progressView("Обработка платежа…", "Не закрывай экран"));
+        showOverlay(progressView("Авторизация платежа…", "Связь с банком-эмитентом"));
+        later(600, () -> { if (stage == Stage.PROCESSING) showOverlay(progressView("Резервирование средств…", "Не закрывай экран")); });
         later(1000 + random.nextInt(1000), () -> {
             if (LazerPayConfig.getLazerPayFail()) {
                 if (LazerPayConfig.getLazerPayFailType() == 1) showError("Недостаточно средств", "Банк отклонил платёж (симуляция). Деньги не списывались");
@@ -624,7 +657,7 @@ public class LazerCheckoutActivity extends BaseFragment {
             final LazerPay.Network n = LazerPay.Network.of(LazerPayConfig.getLazerPayNetwork());
             r.method = "Карта " + (n == LazerPay.Network.AUTO ? LazerPay.detectNetwork(d) : n).title;
         } else if (method == LazerPay.Method.SBP) {
-            r.method = "СБП";
+            r.method = sbpBank.isEmpty() ? "СБП" : "СБП \u00B7 " + sbpBank;
         } else {
             r.method = method.title + " (локально)";
         }
@@ -711,29 +744,74 @@ public class LazerCheckoutActivity extends BaseFragment {
         return wrap;
     }
 
+    private int secureAttempts;
+    private int resendLeft;
+    private TextView resendView;
+
+    private LinearLayout infoRow(Context c, String name, String value) {
+        final LinearLayout line = new LinearLayout(c);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setPadding(0, dp(7), 0, dp(7));
+        final TextView a = new TextView(c);
+        a.setText(name);
+        a.setTextSize(14);
+        a.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        line.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.4f));
+        final TextView b = new TextView(c);
+        b.setText(value);
+        b.setTextSize(14);
+        b.setGravity(Gravity.END);
+        b.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        line.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.6f));
+        return line;
+    }
+
+    /** Страница банка «Подтверждение платежа»: реквизиты платежа, SMS-код, три попытки, повторная отправка через 30 с. */
     private void show3ds() {
         stage = Stage.SECURE;
+        secureAttempts = 0;
+        resendLeft = 30;
         final Context c = getContext();
-        final FrameLayout wrap = new FrameLayout(c);
+        final ScrollView sv = new ScrollView(c);
+        sv.setFillViewport(true);
         final LinearLayout l = centered(c);
-        final TextView icon = new TextView(c);
-        icon.setText("🛡");
-        icon.setTextSize(44);
-        l.addView(icon);
-        final TextView t = bigTitle(c, "3-D Secure");
-        t.setPadding(0, dp(12), 0, 0);
-        l.addView(t);
-        l.addView(subText(c, "Банк просит подтвердить платёж. Код из SMS (демо): " + LazerPay.TEST_3DS));
+        l.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        final EditText code = field(c, "Код", InputType.TYPE_CLASS_NUMBER, 6);
+        final TextView icon = new TextView(c);
+        icon.setText("\uD83D\uDD12");
+        icon.setTextSize(38);
+        l.addView(icon);
+        final TextView t = bigTitle(c, "Подтверждение платежа");
+        t.setPadding(0, dp(10), 0, 0);
+        l.addView(t);
+        l.addView(subText(c, "3-D Secure. Банк-эмитент проверяет, что платёж делаешь ты"));
+
+        final LinearLayout info = panel(c);
+        final LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.topMargin = dp(18);
+        final String d = LazerPay.digits(numberField.getText());
+        info.addView(infoRow(c, "Магазин", "LAZERGRAM"));
+        info.addView(infoRow(c, "Сумма", amountFor(method)));
+        info.addView(infoRow(c, "Карта", "\u2022\u2022\u2022\u2022 " + (d.length() >= 4 ? d.substring(d.length() - 4) : "")));
+        info.addView(infoRow(c, "Дата", LazerPay.formatDate(System.currentTimeMillis())));
+        l.addView(info, ilp);
+
+        final TextView sms = subText(c, "Мы отправили SMS с кодом подтверждения на номер, привязанный к карте. Тестовый код: " + LazerPay.TEST_3DS);
+        sms.setPadding(dp(8), dp(18), dp(8), 0);
+        l.addView(sms);
+
+        final EditText code = field(c, "Код из SMS", InputType.TYPE_CLASS_NUMBER, 6);
         code.setGravity(Gravity.CENTER);
+        code.setTextSize(22);
+        code.setLetterSpacing(0.3f);
         code.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        final LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(180), ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = dp(22);
+        final LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(200), ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = dp(16);
         l.addView(code, clp);
 
         final TextView err = new TextView(c);
         err.setTextSize(14);
+        err.setGravity(Gravity.CENTER);
         err.setTextColor(Theme.getColor(Theme.key_text_RedBold));
         err.setPadding(0, dp(8), 0, 0);
         err.setVisibility(View.GONE);
@@ -745,10 +823,16 @@ public class LazerCheckoutActivity extends BaseFragment {
             if (LazerPay.TEST_3DS.equals(LazerPay.digits(code.getText()))) {
                 AndroidUtilities.hideKeyboard(code);
                 process();
+                return;
+            }
+            secureAttempts++;
+            haptic(false);
+            if (secureAttempts >= 3) {
+                AndroidUtilities.hideKeyboard(code);
+                showError("Платёж отклонён", "Превышено число попыток ввода кода. Деньги не списывались");
             } else {
-                err.setText("Неверный код. Тестовый код: " + LazerPay.TEST_3DS);
+                err.setText("Неверный код. Осталось попыток: " + (3 - secureAttempts));
                 err.setVisibility(View.VISIBLE);
-                haptic(false);
             }
         };
         ok.setOnClickListener(v -> confirm.run());
@@ -757,22 +841,58 @@ public class LazerCheckoutActivity extends BaseFragment {
         blp.topMargin = dp(18);
         l.addView(ok, blp);
 
+        resendView = new TextView(c);
+        resendView.setTextSize(14);
+        resendView.setGravity(Gravity.CENTER);
+        resendView.setPadding(dp(16), dp(16), dp(16), dp(4));
+        resendView.setOnClickListener(v -> {
+            if (resendLeft > 0) return;
+            resendLeft = 30;
+            err.setVisibility(View.GONE);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Код отправлен повторно. Тестовый код: " + LazerPay.TEST_3DS).show();
+            updateResend();
+            tickResend();
+        });
+        l.addView(resendView);
+        updateResend();
+        tickResend();
+
         final TextView cancel = new TextView(c);
         cancel.setText("Отмена");
         cancel.setTextSize(15);
         cancel.setTypeface(Typeface.DEFAULT_BOLD);
         cancel.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
-        cancel.setPadding(dp(16), dp(16), dp(16), dp(8));
+        cancel.setPadding(dp(16), dp(12), dp(16), dp(8));
         cancel.setOnClickListener(v -> { AndroidUtilities.hideKeyboard(code); backToForm(); });
         l.addView(cancel);
 
-        wrap.addView(l, new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        showOverlay(wrap);
+        sv.addView(l, new ScrollView.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+        showOverlay(sv);
         code.requestFocus();
         code.postDelayed(() -> {
             final InputMethodManager imm = (InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null && !destroyed) imm.showSoftInput(code, InputMethodManager.SHOW_IMPLICIT);
+            if (imm != null && !destroyed && stage == Stage.SECURE) imm.showSoftInput(code, InputMethodManager.SHOW_IMPLICIT);
         }, 250);
+    }
+
+    private void updateResend() {
+        if (resendView == null) return;
+        if (resendLeft > 0) {
+            resendView.setText(String.format(java.util.Locale.US, "Отправить код повторно через 0:%02d", resendLeft));
+            resendView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        } else {
+            resendView.setText("Отправить код ещё раз");
+            resendView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+        }
+    }
+
+    private void tickResend() {
+        later(1000, () -> {
+            if (stage != Stage.SECURE || resendLeft <= 0) return;
+            resendLeft--;
+            updateResend();
+            if (resendLeft > 0) tickResend();
+        });
     }
 
     private View errorView(String title, String sub) {

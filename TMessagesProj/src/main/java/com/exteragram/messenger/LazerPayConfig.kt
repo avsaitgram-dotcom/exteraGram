@@ -44,3 +44,6 @@ var lazerPayShowReceipt by BooleanPref(true)
 
 /** Последние чеки, по одному на строку: id TAB время TAB last4 TAB срок TAB сумма TAB товар TAB способ. Полный номер и CVV НЕ хранятся. */
 var lazerPayReceipts by StringPref("")
+
+/** Курс тенге за 1 USD для подписей цен («₸»). Меняется в «Тестовая оплата → Курс тенге». */
+var lazerPayKztRate by IntegerPref(455)

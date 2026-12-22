@@ -14,6 +14,10 @@ import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -28,7 +32,7 @@ import androidx.annotation.NonNull;
  * Наклон и переворот меняют только rotationX/rotationY самого View (аппаратно),
  * а содержимое перерисовывается только когда меняется грань или блик.
  */
-public class LazerBankCardView extends View {
+public class LazerBankCardView extends View implements SensorEventListener {
 
     /** Если наклон выглядит «наоборот» на твоём устройстве, поменяй знак. */
     private static final float TILT_SIGN_X = -1f;
@@ -52,6 +56,14 @@ public class LazerBankCardView extends View {
     private final int touchSlop;
     private float shineX = 0.5f, shineY = 0.3f, shineAlpha;
     private Runnable onFlip;
+
+    // наклон телефона (гироскоп): карта «лежит» на столе и следует за углом телефона
+    private SensorManager sensorManager;
+    private final float[] rotMatrix = new float[9];
+    private final float[] orientation = new float[3];
+    private float basePitch, baseRoll;
+    private boolean haveBase, touching;
+    private float sensorTiltX, sensorTiltY;
 
     private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -152,6 +164,7 @@ public class LazerBankCardView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                touching = true;
                 if (tiltAnimator != null) tiltAnimator.cancel();
                 downX = e.getX(); downY = e.getY(); moved = false;
                 tiltFromTouch(e.getX(), e.getY());
@@ -161,10 +174,12 @@ public class LazerBankCardView extends View {
                 tiltFromTouch(e.getX(), e.getY());
                 return true;
             case MotionEvent.ACTION_UP:
+                touching = false;
                 if (!moved) { flipTo(!flipped, true); performClick(); }
                 releaseTilt();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                touching = false;
                 releaseTilt();
                 return true;
         }
@@ -172,8 +187,52 @@ public class LazerBankCardView extends View {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        sensorManager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager == null) return;
+        Sensor sensor = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+        if (sensor == null) sensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        if (sensor != null) {
+            haveBase = false;
+            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        SensorManager.getRotationMatrixFromVector(rotMatrix, event.values);
+        SensorManager.getOrientation(rotMatrix, orientation);
+        final float pitch = orientation[1], roll = orientation[2];
+        if (!haveBase) { basePitch = pitch; baseRoll = roll; haveBase = true; }
+        // базовый угол медленно подтягивается к текущему: карта возвращается в покой, если держишь телефон под другим углом
+        basePitch += (pitch - basePitch) * 0.006f;
+        baseRoll += (roll - baseRoll) * 0.006f;
+        if (touching || tiltAnimator != null && tiltAnimator.isRunning()) return;
+        final float ty = clampTilt((float) Math.toDegrees(roll - baseRoll) * 0.7f);
+        final float tx = clampTilt((float) Math.toDegrees(pitch - basePitch) * 0.7f);
+        sensorTiltY += (TILT_SIGN_Y * ty - sensorTiltY) * 0.18f;
+        sensorTiltX += (TILT_SIGN_X * -tx - sensorTiltX) * 0.18f;
+        if (Math.abs(sensorTiltY - tiltY) < 0.05f && Math.abs(sensorTiltX - tiltX) < 0.05f) return; // не перерисовываем зря
+        tiltX = sensorTiltX;
+        tiltY = sensorTiltY;
+        shineX = 0.5f + tiltY / (MAX_TILT * 2f);
+        shineY = 0.5f + tiltX / (MAX_TILT * 2f);
+        shineAlpha = Math.min(1f, (Math.abs(tiltX) + Math.abs(tiltY)) / MAX_TILT * 0.5f);
+        applyRotation();
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+    private static float clampTilt(float v) {
+        return Math.max(-MAX_TILT, Math.min(MAX_TILT, v));
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (sensorManager != null) sensorManager.unregisterListener(this);
         if (flipAnimator != null) flipAnimator.cancel();
         if (tiltAnimator != null) tiltAnimator.cancel();
     }
