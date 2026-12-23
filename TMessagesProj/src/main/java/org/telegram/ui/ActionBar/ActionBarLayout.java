@@ -1129,6 +1129,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     public void setInnerTranslationX(float value) {
         innerTranslationX = value;
         invalidate();
+        lazerIosSlide(value);
 
         if (fragmentsStack.size() >= 2 && containerView.getMeasuredWidth() > 0) {
             float progress;
@@ -1148,6 +1149,34 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     currFragment.setNavigationBarColor(ColorUtils.blendARGB(currNavigationBarColor, prevNavigationBarColor, ratio));
                 }
             }
+        }
+    }
+
+    // LAZERGRAM: parallax и скруглённый угол при свайпе назад
+    private void lazerIosSlide(float value) {
+        if (!com.exteragram.messenger.LazerConfig.getLazerIosMode() || newBackTransitions() || containerView == null || containerViewBack == null) return;
+        final int width = containerView.getMeasuredWidth();
+        if (width <= 0) return;
+        final boolean sliding = value > 0 && value < width;
+        if (sliding) {
+            containerViewBack.setTranslationX(-0.3f * (width - value));
+            if (!containerView.getClipToOutline()) {
+                containerView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, android.graphics.Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(24));
+                    }
+                });
+                containerView.setClipToOutline(true);
+            }
+        }
+    }
+
+    private void lazerIosReset() {
+        if (containerView != null) containerView.setClipToOutline(false);
+        if (containerViewBack != null) {
+            containerViewBack.setClipToOutline(false);
+            if (com.exteragram.messenger.LazerConfig.getLazerIosMode()) containerViewBack.setTranslationX(0);
         }
     }
 
@@ -1474,6 +1503,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     private void onSlideAnimationEnd(final boolean backAnimation) {
+        lazerIosReset();
         if (!backAnimation) {
             if (fragmentsStack.size() < 2) {
                 checkBlackScreen("onSlideAnimationEnd exit");
@@ -1724,7 +1754,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             }
 
                             springForce.setFinalPosition(backAnimation ? 0f : SPRING_MULTIPLIER);
-                            springForce.setStiffness(SPRING_STIFFNESS);
+                            springForce.setStiffness(com.exteragram.messenger.LazerGlass.stiffness(SPRING_STIFFNESS));
                             springForce.setDampingRatio(1f);
 
                             float startVelocity = (velX / containerView.getMeasuredWidth()) * SPRING_MULTIPLIER;
@@ -1917,7 +1947,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
 
             springForce.setFinalPosition(backAnimation ? 0f : SPRING_MULTIPLIER);
-            springForce.setStiffness(SPRING_STIFFNESS);
+            springForce.setStiffness(com.exteragram.messenger.LazerGlass.stiffness(SPRING_STIFFNESS));
             springForce.setDampingRatio(1f);
 
             currentSpringAnimation.setStartVelocity(0);
@@ -2503,7 +2533,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 });
             }
             springForce.setFinalPosition(SPRING_MULTIPLIER);
-            springForce.setStiffness(preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : SPRING_STIFFNESS);
+            springForce.setStiffness(preview ? open ? SPRING_STIFFNESS_PREVIEW : SPRING_STIFFNESS_PREVIEW_OUT : com.exteragram.messenger.LazerGlass.stiffness(SPRING_STIFFNESS));
             springForce.setDampingRatio(preview ? 0.6f : 1f);
             currentSpringAnimation.setStartVelocity(0);
             currentSpringAnimation.start();

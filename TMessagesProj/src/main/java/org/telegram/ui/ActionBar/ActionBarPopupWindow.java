@@ -175,6 +175,9 @@ public class ActionBarPopupWindow extends PopupWindow {
 
 
             setWillNotDraw(false);
+            if (resId != 0 && com.exteragram.messenger.LazerConfig.getLazerIosMode()) {
+                setForeground(com.exteragram.messenger.LazerGlass.glassOverlay(dp(8), dp(8), dp(8), dp(8)));
+            }
 
             if ((flags & FLAG_SHOWN_FROM_BOTTOM) > 0) {
                 shownFromBottom = true;
@@ -542,7 +545,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         canvas.save();
                         canvas.clipRect(0, bgPaddings.top, getMeasuredWidth(), getMeasuredHeight());
                     }
-                    backgroundDrawable.setAlpha(applyAlpha ? backAlpha : 255);
+                    backgroundDrawable.setAlpha((applyAlpha ? backAlpha : 255) * com.exteragram.messenger.LazerGlass.sheetAlpha() / 255);
                     if (shownFromBottom) {
                         final int height = getMeasuredHeight();
                         int scaledWidth = (int) (getMeasuredWidth() * backScaleX);
