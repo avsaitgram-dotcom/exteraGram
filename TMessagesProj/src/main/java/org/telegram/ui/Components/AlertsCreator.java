@@ -2409,6 +2409,10 @@ public class AlertsCreator {
             if (price <= 0 && did > 0) {
                 price = DialogObject.getMessagesStarsPrice(MessagesController.getInstance(currentAccount).isUserContactBlocked(did));
             }
+            if (price > 0 && com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+                lazerPaidMessage(price * messagesCount);
+                return true;
+            }
             prices.put(did, price);
             _totalPrice += price;
             StarsController.getInstance(currentAccount).sendingMessagesCount.put(did, messagesCount);
@@ -2485,6 +2489,12 @@ public class AlertsCreator {
         );
     }
 
+    // LAZERGRAM: платное сообщение на сервер не отправляется
+    private static void lazerPaidMessage(long stars) {
+        com.exteragram.messenger.LazerPurchaseRouter.intercept(org.telegram.ui.LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.PAID_MEDIA, stars, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Платное сообщение (не отправляется)"),
+                () -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "Оплачено локально. Сообщение не отправлено: сервер принимает только настоящие звёзды", android.widget.Toast.LENGTH_LONG).show(), null);
+    }
+
     public static boolean ensurePaidMessageConfirmation(int currentAccount, long dialogId, int count, Utilities.Callback<Long> confirmedPrice) {
         return ensurePaidMessageConfirmation(currentAccount, dialogId, count, confirmedPrice, 0);
     }
@@ -2500,6 +2510,10 @@ public class AlertsCreator {
         final long price = count * send_paid_messages_stars;
 
         StarsController.getInstance(currentAccount).sendingMessagesCount.put(dialogId, count);
+        if (price > 0 && com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            lazerPaidMessage(price);
+            return true;
+        }
         if (price <= 0 || stars == price) {
             confirmedPrice.run(price);
             return false;
