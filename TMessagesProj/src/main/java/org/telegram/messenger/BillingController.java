@@ -262,6 +262,10 @@ public class BillingController implements PurchasesUpdatedListener, BillingClien
     }
 
     public void launchBillingFlow(Activity activity, AccountInstance accountInstance, TLRPC.InputStorePaymentPurpose paymentPurpose, List<BillingFlowParams.ProductDetailsParams> productDetails, BillingFlowParams.SubscriptionUpdateParams subscriptionUpdateParams, boolean checkedConsume) {
+        if (com.exteragram.messenger.LazerPurchaseRouter.blocksReal()) {
+            AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, "Реальные списания запрещены в LAZERGRAM", android.widget.Toast.LENGTH_LONG).show());
+            return;
+        }
         if (!isReady() || activity == null) {
             return;
         }
