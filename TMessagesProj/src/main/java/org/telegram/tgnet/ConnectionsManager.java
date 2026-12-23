@@ -465,6 +465,26 @@ public class ConnectionsManager extends BaseController {
         if (com.exteragram.messenger.LazerGhost.shouldDrop(object)) {
             return 0; // LAZERGRAM: режим призрака
         }
+        // LAZERGRAM: предохранитель от реальных списаний
+        final boolean lazerPaid = com.exteragram.messenger.LazerPurchaseRouter.enabled() && ((object instanceof TLRPC.TL_messages_sendMessage && ((TLRPC.TL_messages_sendMessage) object).allow_paid_stars > 0)
+                || (object instanceof TLRPC.TL_messages_sendMedia && ((TLRPC.TL_messages_sendMedia) object).allow_paid_stars > 0)
+                || (object instanceof TLRPC.TL_messages_forwardMessages && ((TLRPC.TL_messages_forwardMessages) object).allow_paid_stars > 0)
+                || (object instanceof TLRPC.TL_messages_sendInlineBotResult && ((TLRPC.TL_messages_sendInlineBotResult) object).allow_paid_stars > 0)
+                || (object instanceof TLRPC.TL_messages_sendMultiMedia && ((TLRPC.TL_messages_sendMultiMedia) object).allow_paid_stars > 0)
+                || (object instanceof TLRPC.TL_channels_searchPosts && ((TLRPC.TL_channels_searchPosts) object).allow_paid_stars > 0)
+                || (object instanceof org.telegram.tgnet.tl.TL_phone.sendGroupCallMessage && ((org.telegram.tgnet.tl.TL_phone.sendGroupCallMessage) object).allow_paid_stars > 0)
+                || object instanceof org.telegram.tgnet.tl.TL_payments.TL_sendStarGiftOffer);
+        if (lazerPaid || com.exteragram.messenger.LazerPurchaseRouter.blocksReal() && (object instanceof org.telegram.tgnet.tl.TL_stars.TL_payments_sendStarsForm
+                || object instanceof TLRPC.TL_payments_sendPaymentForm
+                || object instanceof TLRPC.TL_messages_sendPaidReaction)) {
+            if (onComplete != null) Utilities.stageQueue.postRunnable(() -> {
+                final TLRPC.TL_error error = new TLRPC.TL_error();
+                error.code = 400;
+                error.text = "LAZERGRAM_BLOCKED";
+                onComplete.run(null, error);
+            });
+            return lastRequestToken.getAndIncrement();
+        }
         final int requestToken = lastRequestToken.getAndIncrement();
         Utilities.stageQueue.postRunnable(() -> {
             sendRequestInternal(object, onComplete, onCompleteTimestamp, onQuickAck, onWriteToSocket, flags, datacenterId, connectionType, immediate, requestToken);
