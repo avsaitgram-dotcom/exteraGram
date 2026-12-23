@@ -1134,6 +1134,17 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
     }
 
     public static void buyPremium(BaseFragment fragment, SubscriptionTier tier, String source, boolean forcePremium, BillingFlowParams.SubscriptionUpdateParams updateParams) {
+        if (com.exteragram.messenger.LazerPurchaseRouter.enabled() && com.exteragram.messenger.LazerLocalBuyConfig.getLazerBuyPremium()) {
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.PREMIUM, 1000, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "LAZERGRAM Premium (локально)"), () -> {
+                com.exteragram.messenger.LazerConfig.setLazerLocalPremium(true);
+                com.exteragram.messenger.LazerConfig.setLazerLocalBadge(true);
+                com.exteragram.messenger.LazerConfig.setLazerPremiumEffects(true);
+                final int a = UserConfig.selectedAccount;
+                MessagesController.getInstance(a).updatePremium(UserConfig.getInstance(a).isPremium());
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.premiumStatusChangedGlobal);
+            }, null);
+            return;
+        }
         final int account = fragment == null ? UserConfig.selectedAccount : fragment.getCurrentAccount();
         if (MessagesController.getInstance(account).isFrozen()) {
             AccountFrozenAlert.show(account);

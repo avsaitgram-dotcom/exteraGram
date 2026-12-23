@@ -163,8 +163,17 @@ public class FragmentUsernameBottomSheet {
         layout.addView(descriptionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 0, 32, 19));
 
         ButtonWithCounterView button = new ButtonWithCounterView(context, resourcesProvider).setRound();
-        button.setText(getString(R.string.FragmentUsernameOpen), false);
+        button.setText(com.exteragram.messenger.LazerPurchaseRouter.enabled() ? "Купить локально ★/GRAM" : getString(R.string.FragmentUsernameOpen), false);
         button.setOnClickListener(v -> {
+            if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+                final boolean ton = info.crypto_amount > 0 && "TON".equals(info.crypto_currency);
+                com.exteragram.messenger.LazerPurchaseRouter.intercept(context, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.FRAGMENT_USERNAME, ton ? info.crypto_amount : 1000,
+                        ton ? com.exteragram.messenger.PurchaseRequest.Currency.GRAM : com.exteragram.messenger.PurchaseRequest.Currency.XTR, type == TYPE_USERNAME ? "@" + name : "+" + name), () -> {
+                    if (type == TYPE_USERNAME) com.exteragram.messenger.LazerConfig.lazerAddExtraUsername(name);
+                    else com.exteragram.messenger.LazerConfig.setLazerVisualPhone("+" + name);
+                }, null);
+                return;
+            }
             Browser.openUrl(context, info.url);
         });
         layout.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 6, 0, 6, 0));
