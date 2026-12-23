@@ -48,6 +48,18 @@ public class LazerTopUp {
         final String price = (currency == null || "USD".equalsIgnoreCase(currency))
                 ? LazerPay.kzt(amountMinor / 100.0) + " (" + usdText + ")" : usdText;
         final BaseFragment host = LaunchActivity.getSafeLastFragment();
+        if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            // звёзды покупаются только за локальный GRAM по курсу
+            final long nano = stars * 1_000_000_000L / Math.max(1, com.exteragram.messenger.LazerLocalBuyConfig.getLazerBuyRate());
+            final com.exteragram.messenger.PurchaseRequest p = new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.STARS_TOPUP, nano, com.exteragram.messenger.PurchaseRequest.Currency.GRAM, stars + " звёзд");
+            p.nativeOnly = true;
+            if (whenDone != null) whenDone.run(false, null);
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(activity, p, () -> {
+                LazerConfig.setLazerLocalStars(Math.min(LazerConfig.getLazerLocalStars() + stars, 999_999_999_999L));
+                LazerConfig.setLazerLocalStarsEnabled(true);
+            }, null);
+            return;
+        }
         if (LazerPayConfig.getLazerPayEnabled() && host != null) {
             final LazerPay.Request r = new LazerPay.Request();
             r.title = stars + " звёзд";
@@ -90,6 +102,15 @@ public class LazerTopUp {
                 .setItems(labels, (dialog, which) -> {
                     final long gram = GRAM_PACKS[which];
                     final BaseFragment host = LaunchActivity.getSafeLastFragment();
+                    if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+                        final com.exteragram.messenger.PurchaseRequest p = new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.STARS_TOPUP, gram * Math.max(1, com.exteragram.messenger.LazerLocalBuyConfig.getLazerBuyRate()), com.exteragram.messenger.PurchaseRequest.Currency.XTR, gram + " GRAM");
+                        p.nativeOnly = true;
+                        com.exteragram.messenger.LazerPurchaseRouter.intercept(context, p, () -> {
+                            LazerConfig.setLazerLocalTonEnabled(true);
+                            LazerConfig.setLazerLocalTonNano(LazerConfig.getLazerLocalTonNano() + gram * 1_000_000_000L);
+                        }, null);
+                        return;
+                    }
                     if (LazerPayConfig.getLazerPayEnabled() && host != null) {
                         final LazerPay.Request r = new LazerPay.Request();
                         r.title = gram + " GRAM";
