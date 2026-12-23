@@ -34,6 +34,10 @@ public class LazerPayDialog {
 
     /** Окно ввода карты. onPaid вызывается, только если введена тестовая карта. */
     public static void show(Context ctx, String title, String amountLine, OnPaid onPaid) {
+        show(ctx, title, amountLine, onPaid, null);
+    }
+
+    public static void show(Context ctx, String title, String amountLine, OnPaid onPaid, Runnable onDismiss) {
         final TextView info = new TextView(ctx);
         info.setText(amountLine + "\n\nТестовая карта: 4242 4242 4242 4242, срок 12/36, CVV 000. Настоящие карты не принимаются, данные никуда не отправляются.");
         info.setTextSize(14);
@@ -89,7 +93,7 @@ public class LazerPayDialog {
         box.addView(exp);
         box.addView(cvv);
 
-        new AlertDialog.Builder(ctx)
+        final AlertDialog dialog = new AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setView(box)
                 .setPositiveButton("Оплатить", (d, w) -> {
@@ -105,6 +109,7 @@ public class LazerPayDialog {
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
+        if (onDismiss != null) dialog.setOnDismissListener(x -> onDismiss.run());
     }
 
     private static String digitsOnly(String v) {

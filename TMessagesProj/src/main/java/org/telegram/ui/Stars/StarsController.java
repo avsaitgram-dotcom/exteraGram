@@ -1099,6 +1099,11 @@ public class StarsController {
         if (activity == null) {
             return;
         }
+        if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            final Runnable lazerDone = () -> { if (whenDone != null) whenDone.run(false, null); };
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(activity, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.BOOST, option.stars, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Розыгрыш/буст (локально)"), lazerDone, lazerDone);
+            return;
+        }
 
         if (!MessagesController.getInstance(currentAccount).starsPurchaseAvailable()) {
             BaseFragment lastFragment = LaunchActivity.getLastFragment();
@@ -1297,6 +1302,17 @@ public class StarsController {
 
     public void openPaymentForm(MessageObject messageObject, TLRPC.InputInvoice inputInvoice, TLRPC.TL_payments_paymentFormStars form, Runnable whenShown, Utilities.Callback<String> whenAllDone) {
         if (form == null || form.invoice == null || paymentFormOpened) return;
+
+        { // LAZERGRAM: боту всегда уходит «отменено», оплата не имитируется для сервера
+            final TLRPC.User lazerBot = MessagesController.getInstance(currentAccount).getUser(form.bot_id);
+            if (com.exteragram.messenger.LazerPurchaseRouter.interceptsBot(UserObject.getUserName(lazerBot))) {
+                long lazerSum = 0;
+                for (TLRPC.TL_labeledPrice p : form.invoice.prices) lazerSum += p.amount;
+                final Runnable lazerDone = () -> { if (whenShown != null) whenShown.run(); if (whenAllDone != null) whenAllDone.run("cancelled"); };
+                com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.BOT_INVOICE, lazerSum, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Счёт бота"), lazerDone, lazerDone);
+                return;
+            }
+        }
         MessagesController.getInstance(currentAccount).putUsers(form.users, false);
 
         final Context context = LaunchActivity.instance != null ? LaunchActivity.instance : ApplicationLoader.applicationContext;
@@ -1416,6 +1432,12 @@ public class StarsController {
     public void subscribeTo(String hash, TLRPC.ChatInvite chatInvite, Utilities.Callback2<String, Long> whenAllDone) {
         if (chatInvite == null || chatInvite.subscription_pricing == null) return;
 
+        if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            final Runnable lazerDone = () -> { if (whenAllDone != null) whenAllDone.run("cancelled", 0L); };
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.OTHER, chatInvite.subscription_pricing.amount, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Подписка: " + chatInvite.title), lazerDone, lazerDone);
+            return;
+        }
+
         final Context context = LaunchActivity.instance != null ? LaunchActivity.instance : ApplicationLoader.applicationContext;
         final Theme.ResourcesProvider resourcesProvider = getResourceProvider();
         final long stars = chatInvite.subscription_pricing.amount;
@@ -1494,6 +1516,17 @@ public class StarsController {
     public void payAfterConfirmed(MessageObject messageObject, TLRPC.InputInvoice inputInvoice, TLRPC.TL_payments_paymentFormStars form, Utilities.Callback<Boolean> whenDone) {
         if (form == null) {
             return;
+        }
+
+        { // LAZERGRAM: боту всегда уходит «отменено», оплата не имитируется для сервера
+            final TLRPC.User lazerBot = MessagesController.getInstance(currentAccount).getUser(form.bot_id);
+            if (com.exteragram.messenger.LazerPurchaseRouter.interceptsBot(UserObject.getUserName(lazerBot))) {
+                long lazerSum = 0;
+                for (TLRPC.TL_labeledPrice p : form.invoice.prices) lazerSum += p.amount;
+                final Runnable lazerDone = () -> { if (whenDone != null) whenDone.run(false); };
+                com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.BOT_INVOICE, lazerSum, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Счёт бота"), lazerDone, lazerDone);
+                return;
+            }
         }
 
         final Context context = ApplicationLoader.applicationContext;
@@ -2179,6 +2212,10 @@ public class StarsController {
         final long totalStars = amount;
         final Context context = getContext(chatActivity);
         if (context == null) return null;
+        if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.PAID_REACTION, totalStars, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Платная реакция (локально)"), null, null);
+            return null;
+        }
         if (checkBalance && s.balanceAvailable() && s.getBalance(false) <= 0) {
             final long dialogId = chatActivity.getDialogId();
             String name;
@@ -2493,6 +2530,23 @@ public class StarsController {
     }
 
     public void buyPremiumGift(long dialogId, Object option, TLRPC.TL_textWithEntities text, Utilities.Callback2<Boolean, String> whenDone) {
+        if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            long lazerPrice = 1000;
+            if (option instanceof TLRPC.TL_premiumGiftCodeOption && "XTR".equals(((TLRPC.TL_premiumGiftCodeOption) option).currency)) lazerPrice = ((TLRPC.TL_premiumGiftCodeOption) option).amount;
+            final Runnable lazerDone = () -> { if (whenDone != null) whenDone.run(false, null); };
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.GIFT, lazerPrice, com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Premium в подарок (локально)"), () -> {
+                if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
+                    com.exteragram.messenger.LazerConfig.setLazerLocalPremium(true);
+                    MessagesController.getInstance(currentAccount).updatePremium(UserConfig.getInstance(currentAccount).isPremium());
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.premiumStatusChangedGlobal);
+                } else {
+                    com.exteragram.messenger.LazerLocalBuyConfig.setLazerLocalPremiumGifts(com.exteragram.messenger.LazerLocalBuyConfig.getLazerLocalPremiumGifts() + dialogId + "\n");
+                }
+                android.widget.Toast.makeText(ApplicationLoader.applicationContext, "Premium выдан локально, получатель его не получит", android.widget.Toast.LENGTH_LONG).show();
+                lazerDone.run();
+            }, lazerDone);
+            return;
+        }
         final Context context = LaunchActivity.instance != null ? LaunchActivity.instance : ApplicationLoader.applicationContext;
         final Theme.ResourcesProvider resourcesProvider = getResourceProvider();
 
@@ -2665,6 +2719,15 @@ public class StarsController {
     }
 
     public void buyStarGift(TL_stars.StarGift gift, boolean anonymous, boolean upgraded, long dialogId, TLRPC.TL_textWithEntities text, Utilities.Callback2<Boolean, String> whenDone) {
+        if (gift != null && com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            final Runnable lazerDone = () -> { if (whenDone != null) whenDone.run(false, null); };
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.GIFT, gift.stars + (upgraded ? gift.upgrade_stars : 0), com.exteragram.messenger.PurchaseRequest.Currency.XTR, "Подарок"), () -> {
+                if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) com.exteragram.messenger.LazerConfig.lazerAddOwnedGift(gift.id);
+                else com.exteragram.messenger.LazerConfig.lazerAddGiftedGift(dialogId, gift.id);
+                lazerDone.run();
+            }, lazerDone);
+            return;
+        }
         final Context context = LaunchActivity.instance != null ? LaunchActivity.instance : ApplicationLoader.applicationContext;
         final Theme.ResourcesProvider resourcesProvider = getResourceProvider();
 
@@ -2912,6 +2975,17 @@ public class StarsController {
     }
 
     public void buyResellingGift(TLRPC.TL_payments_paymentFormStarGift form, TL_stars.StarGift gift, long dialogId, TLRPC.TL_textWithEntities message, boolean hideMyName, Utilities.Callback2<Boolean, String> whenDone) {
+        if (form != null && form.invoice != null && gift != null && com.exteragram.messenger.LazerPurchaseRouter.enabled()) {
+            long lazerSum = 0;
+            for (TLRPC.TL_labeledPrice p : form.invoice.prices) lazerSum += p.amount;
+            final Runnable lazerDone = () -> { if (whenDone != null) whenDone.run(false, null); };
+            com.exteragram.messenger.LazerPurchaseRouter.intercept(LaunchActivity.instance, new com.exteragram.messenger.PurchaseRequest(com.exteragram.messenger.PurchaseRequest.Type.NFT, lazerSum, "TON".equals(form.invoice.currency) ? com.exteragram.messenger.PurchaseRequest.Currency.GRAM : com.exteragram.messenger.PurchaseRequest.Currency.XTR, "NFT " + gift.slug), () -> {
+                if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) com.exteragram.messenger.LazerConfig.lazerAddNftSlug(gift.slug);
+                else com.exteragram.messenger.LazerConfig.lazerAddGifted(dialogId, gift.slug);
+                lazerDone.run();
+            }, lazerDone);
+            return;
+        }
         final Context context = LaunchActivity.instance != null ? LaunchActivity.instance : ApplicationLoader.applicationContext;
         final Theme.ResourcesProvider resourcesProvider = getResourceProvider();
 
