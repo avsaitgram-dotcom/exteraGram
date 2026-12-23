@@ -32,10 +32,66 @@ public final class LazerPayment {
     public static void pay(BaseFragment from, LazerPay.Request request, Runnable onError) {
         if (from == null || request == null) return;
         final Context context = from.getParentActivity();
+        if (LazerPurchaseRouter.enabled()) {
+            final boolean ton = request.stars <= 0 && request.tonNano > 0;
+            if (request.stars <= 0 && request.tonNano <= 0) {
+                Toast.makeText(context, "Цена не задана", Toast.LENGTH_SHORT).show();
+                if (onError != null) onError.run();
+                return;
+            }
+            final PurchaseRequest p = new PurchaseRequest(PurchaseRequest.Type.OTHER,
+                    ton ? request.tonNano : request.stars,
+                    ton ? PurchaseRequest.Currency.GRAM : PurchaseRequest.Currency.XTR, request.title);
+            LazerPurchaseRouter.intercept(context, p, request.onGrant, onError);
+            return;
+        }
         if (!LazerPayConfig.getLazerPayAuto() || context == null) {
             LazerCheckoutActivity.open(from, request);
             return;
         }
+        auto(context, request, onError);
+    }
+
+    /** Способ «Тестовая карта» из роутера: автооплата или ручной LazerPayDialog. */
+    static void card(Context context, LazerPay.Request request, Runnable onCancel) {
+        if (LazerPayConfig.getLazerPayAuto()) {
+            auto(context, request, onCancel);
+            return;
+        }
+        final boolean[] ok = {false};
+        org.telegram.ui.Stars.LazerPayDialog.show(context, "Тестовая карта", request.title + "\n" + request.cardAmount, () -> {
+            ok[0] = true;
+            if (LazerPayConfig.getLazerPay3ds()) ask3ds(context, request, onCancel);
+            else finish(context, request, onCancel);
+        }, () -> {
+            if (!ok[0] && onCancel != null) onCancel.run();
+        });
+    }
+
+    private static void ask3ds(Context context, LazerPay.Request request, Runnable onCancel) {
+        final android.widget.EditText code = new android.widget.EditText(context);
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        code.setHint("Тестовый код: " + LazerPayConfig.getLazerPay3dsCode());
+        final boolean[] ok = {false};
+        final org.telegram.ui.ActionBar.AlertDialog dialog = new org.telegram.ui.ActionBar.AlertDialog.Builder(context)
+                .setTitle("3-D Secure")
+                .setView(code)
+                .setPositiveButton("Подтвердить", (d, w) -> {
+                    if (LazerPayConfig.getLazerPay3dsCode().equals(code.getText().toString().trim())) {
+                        ok[0] = true;
+                        finish(context, request, onCancel);
+                    } else {
+                        Toast.makeText(context, "Неверный код", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+        dialog.setOnDismissListener(d -> {
+            if (!ok[0] && onCancel != null) onCancel.run();
+        });
+    }
+
+    private static void auto(Context context, LazerPay.Request request, Runnable onError) {
         if (busy) return; // защита от двойного списания
         busy = true;
 
@@ -96,11 +152,23 @@ public final class LazerPayment {
             try { request.onGrant.run(); } catch (Throwable t) { FileLog.e(t); }
         }
         vibrate(context, HapticFeedbackConstants.KEYBOARD_TAP);
+        beep();
         Toast.makeText(context, request.grantText.isEmpty() ? "Оплачено" : request.grantText, Toast.LENGTH_SHORT).show();
         if (!LazerPayConfig.getLazerPayQuiet() && LazerPayConfig.getLazerPayShowReceipt()) {
             final BottomSheet sheet = new BottomSheet(context, false);
             sheet.setCustomView(new LazerReceiptView(context, r));
             sheet.show();
+        }
+    }
+
+    private static void beep() {
+        if (!LazerPayConfig.getLazerPaySoundHaptic()) return;
+        try {
+            final android.media.ToneGenerator tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 70);
+            tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK, 150);
+            AndroidUtilities.runOnUIThread(tone::release, 400);
+        } catch (Exception e) {
+            FileLog.e(e);
         }
     }
 

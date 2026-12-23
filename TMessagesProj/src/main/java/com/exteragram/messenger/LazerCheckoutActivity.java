@@ -796,7 +796,7 @@ public class LazerCheckoutActivity extends BaseFragment {
         info.addView(infoRow(c, "Дата", LazerPay.formatDate(System.currentTimeMillis())));
         l.addView(info, ilp);
 
-        final TextView sms = subText(c, "Мы отправили SMS с кодом подтверждения на номер, привязанный к карте. Тестовый код: " + LazerPay.TEST_3DS);
+        final TextView sms = subText(c, "Мы отправили SMS с кодом подтверждения на номер, привязанный к карте. Тестовый код: " + LazerPayConfig.getLazerPay3dsCode());
         sms.setPadding(dp(8), dp(18), dp(8), 0);
         l.addView(sms);
 
@@ -820,7 +820,7 @@ public class LazerCheckoutActivity extends BaseFragment {
         final ButtonWithCounterView ok = new ButtonWithCounterView(c, getResourceProvider());
         ok.setText("Подтвердить", false);
         final Runnable confirm = () -> {
-            if (LazerPay.TEST_3DS.equals(LazerPay.digits(code.getText()))) {
+            if (LazerPayConfig.getLazerPay3dsCode().equals(LazerPay.digits(code.getText()))) {
                 AndroidUtilities.hideKeyboard(code);
                 process();
                 return;
@@ -849,7 +849,7 @@ public class LazerCheckoutActivity extends BaseFragment {
             if (resendLeft > 0) return;
             resendLeft = 30;
             err.setVisibility(View.GONE);
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Код отправлен повторно. Тестовый код: " + LazerPay.TEST_3DS).show();
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Код отправлен повторно. Тестовый код: " + LazerPayConfig.getLazerPay3dsCode()).show();
             updateResend();
             tickResend();
         });

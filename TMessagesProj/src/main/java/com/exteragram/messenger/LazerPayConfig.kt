@@ -29,6 +29,7 @@ var lazerPayShowCvv by BooleanPref(true)
 
 /** Между проверкой карты и обработкой показывать окно 3-D Secure (код 000). */
 var lazerPay3ds by BooleanPref(false)
+var lazerPay3dsCode by StringPref("000")
 
 /** Симулировать отказ банка. */
 var lazerPayFail by BooleanPref(false)
