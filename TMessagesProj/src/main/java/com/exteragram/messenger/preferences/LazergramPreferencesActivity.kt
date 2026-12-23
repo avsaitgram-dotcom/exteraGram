@@ -113,7 +113,13 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         PLUGINS,
         OTHER,
         EXPORT_SETTINGS,
-        MEMORY;
+        MEMORY,
+        BUY_TOGGLE,
+        BUY_SCREEN,
+        IOS_BLUR,
+        IOS_ALPHA,
+        IOS_SPEED,
+        IOS_MAX;
 
         val id: Int = ordinal + 1
     }
@@ -123,6 +129,11 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun tonText(): String = BigDecimal(lazerLocalTonNano).movePointLeft(9).stripTrailingZeros().toPlainString()
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(UItem.asHeader("Локальные покупки ★/GRAM"))
+        items.add(uCheck(LazerItem.BUY_TOGGLE, "Master Switch: Локальные покупки", com.exteragram.messenger.LazerPurchaseRouter.enabled(), if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) "Все покупки только локальные" else "⚠️ Реальные списания разрешены", searchable = false))
+        items.add(uButton(LazerItem.BUY_SCREEN, "Баланс LAZERGRAM", value = "★ $lazerLocalStars / GRAM ${tonText()}", subtext = "Настройки покупок. Количество меняется ниже", showDivider = false, searchable = false))
+        items.add(UItem.asShadow())
+
         items.add(UItem.asHeader("LAZERGRAM Premium"))
         items.add(uCheck(LazerItem.LOCAL_PREMIUM, "Локальный Premium", lazerLocalPremium, "Только на этом устройстве, серверный статус не меняется", searchable = false))
         items.add(uCheck(LazerItem.LOCAL_BADGE, "Локальный значок", lazerLocalBadge, searchable = false))
@@ -130,7 +141,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Визуальные отметки профиля"))
-        items.add(uCheck(LazerItem.VISUAL_BADGE_TELEGRAM, "Галочка Telegram", lazerVisualTelegramBadge, "Синяя галочка рядом с именем. Видна только у тебя, это не официальная верификация", searchable = false))
+        items.add(uCheck(LazerItem.VISUAL_BADGE_TELEGRAM, "Галочка LAZERGRAM", lazerVisualTelegramBadge, "Синяя галочка рядом с именем. Видна только у тебя, это не официальная верификация", searchable = false))
         items.add(uCheck(LazerItem.VISUAL_BADGE_MAJOR, "Значок Major", lazerVisualMajorBadge, "Нужен ID премиум-эмодзи (задай ниже). Виден только у тебя", searchable = false))
         items.add(uCheck(LazerItem.VISUAL_BADGE_FRAGMENT, "Значок Fragment", lazerVisualFragmentBadge, "Нужен ID премиум-эмодзи (задай ниже). Виден только у тебя", searchable = false))
         items.add(uCheck(LazerItem.VISUAL_BADGE_LAZERGRAM, "Значок LAZERGRAM", lazerVisualLazergramBadge, "Нужен ID премиум-эмодзи (задай ниже). Виден только у тебя", searchable = false))
@@ -171,6 +182,10 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader("Как на iPhone"))
         items.add(uCheck(LazerItem.LIQUID_GLASS, "Жидкое стекло", LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS), "Стеклянные панели и кнопки. Нужен Android 13 или новее. После включения лучше перезапустить приложение", searchable = false))
         items.add(uCheck(LazerItem.IOS_MODE, "Режим iPhone", lazerIosMode, "Плавные пружинные переходы и свайп назад, жидкое стекло, размытая шапка и стеклянное меню сообщений. При выключении возвращает прежние настройки", searchable = false))
+        items.add(uButton(LazerItem.IOS_BLUR, "Сила размытия", value = "${com.exteragram.messenger.lazerIosBlur}", searchable = false))
+        items.add(uButton(LazerItem.IOS_ALPHA, "Прозрачность стекла", value = "${100 - com.exteragram.messenger.lazerIosOpacity}%", searchable = false))
+        items.add(uButton(LazerItem.IOS_SPEED, "Скорость анимаций", value = "${com.exteragram.messenger.lazerIosSpeed}%", searchable = false))
+        items.add(uButton(LazerItem.IOS_MAX, "Пресет «iPhone Max»", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("Разделы"))
@@ -193,6 +208,35 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id <= 0 || item.id > LazerItem.entries.size) return
         when (LazerItem.entries[item.id - 1]) {
+            LazerItem.BUY_TOGGLE -> toggleBooleanSettingAndRefresh(item) {
+                com.exteragram.messenger.lazerBuyEnabled = it
+                listView.adapter?.update(true)
+            }
+            LazerItem.IOS_BLUR -> {
+                com.exteragram.messenger.lazerIosBlur = com.exteragram.messenger.lazerIosBlur % 60 + 10
+                listView.adapter?.update(true)
+            }
+            LazerItem.IOS_ALPHA -> {
+                val o = com.exteragram.messenger.lazerIosOpacity - 8
+                com.exteragram.messenger.lazerIosOpacity = if (o < 54) 94 else o
+                listView.adapter?.update(true)
+            }
+            LazerItem.IOS_SPEED -> {
+                val v = com.exteragram.messenger.lazerIosSpeed + 25
+                com.exteragram.messenger.lazerIosSpeed = if (v > 175) 50 else v
+                listView.adapter?.update(true)
+            }
+            LazerItem.IOS_MAX -> {
+                com.exteragram.messenger.lazerIosBlur = 60
+                com.exteragram.messenger.lazerIosOpacity = 62
+                com.exteragram.messenger.lazerIosSpeed = 75
+                if (!lazerIosMode) {
+                    lazerIosMode = true
+                    applyIosMode(true)
+                }
+                listView.adapter?.update(true)
+            }
+            LazerItem.BUY_SCREEN -> presentFragment(LazergramLocalBuyActivity())
             LazerItem.MY_MONEY -> presentFragment(LazergramMoneyActivity())
             LazerItem.LOCAL_PREMIUM -> toggleBooleanSettingAndRefresh(item) {
                 lazerLocalPremium = it
@@ -507,6 +551,7 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
                     LazerPayment.pay(this, (LazerPay.Request().apply {
                         title = slug
                         subtitle = "NFT по ссылке"
+                        stars = 50L
                         cardAmount = LazerPay.kzt(1.0)
                         grantText = "NFT добавлен в твой профиль (локально)"
                         onGrant = Runnable { lazerAddNftSlug(slug) }

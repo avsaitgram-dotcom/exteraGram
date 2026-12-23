@@ -95,6 +95,7 @@ class LazergramTestPayActivity : BasePreferencesActivity() {
             PayItem.QUIET_PAY -> toggleBooleanSettingAndRefresh(item) { lazerPayQuiet = it }
             PayItem.BUY_PREMIUM -> LazerPayment.pay(this, (LazerPay.Request().apply {
                 title = "LAZERGRAM Premium"
+                stars = 1000L
                 subtitle = "Локальный статус на этом устройстве"
                 cardAmount = LazerPay.kzt(4.99) + " / мес"
                 grantText = "Локальный Premium включён"
