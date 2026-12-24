@@ -40,6 +40,8 @@ abstract class BasePref<T>(val defaultValue: T, val backupKey: String? = null) {
 
     @Suppress("UNCHECKED_CAST")
     operator fun getValue(thisRef: Any?, property: KProperty<*>): T {
+        // LAZERGRAM: без активации настройки мода читаются как выключенные, сохранённые значения не трогаются
+        if (com.exteragram.messenger.LazerGate.masks(key)) return com.exteragram.messenger.LazerGate.masked(key, defaultValue)
         if (!loaded) {
             cache = fetch(key, defaultValue)
             loaded = true
