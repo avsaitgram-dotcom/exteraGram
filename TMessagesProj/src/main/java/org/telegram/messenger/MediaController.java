@@ -6235,6 +6235,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     /** LAZERGRAM: save folder inside Download/Pictures/Movies/Music, default LAZERGRAM. */
     private static String lazerSaveFolder() {
         final String f = ExteraConfig.getCustomSavePath();
+        if (!com.exteragram.messenger.LazerGate.isActivated() && (TextUtils.isEmpty(f) || "LAZERGRAM".equals(f))) return "Telegram";
         return TextUtils.isEmpty(f) ? "LAZERGRAM" : f;
     }
 
