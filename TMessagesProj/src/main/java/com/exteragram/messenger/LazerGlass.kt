@@ -17,7 +17,7 @@ var lazerIosSpeed by IntegerPref(100)
 
 /** Размытие под окнами (Android 12+, если система поддерживает). */
 fun applyWindow(window: Window?) {
-    if (window == null || !lazerIosMode || Build.VERSION.SDK_INT < 31) return
+    if (window == null || !glassOn() || Build.VERSION.SDK_INT < 31) return
     window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
     val attrs = window.attributes
     attrs.setBlurBehindRadius(AndroidUtilities.dp(lazerIosBlur.toFloat()))
@@ -25,9 +25,9 @@ fun applyWindow(window: Window?) {
 }
 
 /** Прозрачность фона шторки; ниже Android 12 остаётся почти непрозрачной. */
-fun sheetAlpha(): Int = if (!lazerIosMode) 255 else 255 * (if (Build.VERSION.SDK_INT >= 31) lazerIosOpacity else 94) / 100
+fun sheetAlpha(): Int = if (!glassOn()) 255 else 255 * (if (Build.VERSION.SDK_INT >= 31) lazerIosOpacity else 94) / 100
 
-fun stiffness(base: Float): Float = if (lazerIosMode) base * lazerIosSpeed / 100f else base
+fun stiffness(base: Float): Float = if (glassOn()) base * lazerIosSpeed / 100f else base
 
 /** Блик и светлая обводка стекла поверх панели. На Android < 12 градиент плотнее. */
 fun glassOverlay(left: Int, top: Int, right: Int, bottom: Int): Drawable {
@@ -38,3 +38,5 @@ fun glassOverlay(left: Int, top: Int, right: Int, bottom: Int): Drawable {
     shape.setStroke(AndroidUtilities.dp(1f), 0x80FFFFFF.toInt())
     return InsetDrawable(shape, left, top, right, bottom)
 }
+
+fun glassOn(): Boolean = lazerIosMode && lazerVisuals
