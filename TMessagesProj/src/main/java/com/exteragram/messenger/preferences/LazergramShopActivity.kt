@@ -22,6 +22,7 @@ class LazergramShopActivity : BasePreferencesActivity(), NotificationCenter.Noti
     override fun getTitle(): String = "Магазин LAZERGRAM"
 
     override fun onFragmentCreate(): Boolean {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false
         notificationCenter.addWeakObserver(this, NotificationCenter.starGiftsLoaded)
         StarsController.getInstance(currentAccount).loadStarGifts()
         return super.onFragmentCreate()

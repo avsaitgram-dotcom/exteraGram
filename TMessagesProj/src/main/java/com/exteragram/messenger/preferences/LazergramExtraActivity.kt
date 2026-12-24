@@ -17,6 +17,11 @@ import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
 
 class LazergramExtraActivity : BasePreferencesActivity() {
+    override fun onFragmentCreate(): Boolean {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false
+        return super.onFragmentCreate()
+    }
+
 
     override fun getTitle(): String = "LAZERGRAM Extra"
 

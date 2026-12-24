@@ -71,6 +71,11 @@ import java.math.BigDecimal
 import java.util.ArrayList
 
 class LazergramPreferencesActivity : BasePreferencesActivity() {
+    override fun onFragmentCreate(): Boolean {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false
+        return super.onFragmentCreate()
+    }
+
 
     enum class LazerItem {
         MY_MONEY,

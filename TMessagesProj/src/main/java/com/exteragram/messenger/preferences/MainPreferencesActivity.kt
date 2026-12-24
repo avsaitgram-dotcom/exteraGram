@@ -76,6 +76,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
         items.add(UItem.asHeader(getString(R.string.Categories)))
         items.add(uButton(PreferenceItem.LAZERGRAM_CATEGORY, "LAZERGRAM", R.drawable.msg_premium_normal, searchable = false))
+        if (!com.exteragram.messenger.LazerGate.isActivated()) items.removeAt(items.lastIndex)
         items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))
         items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, linkAlias = "appearance"))
         items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, linkAlias = "chats"))

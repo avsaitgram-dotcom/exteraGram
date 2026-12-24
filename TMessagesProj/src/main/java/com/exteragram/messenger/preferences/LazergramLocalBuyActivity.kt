@@ -9,6 +9,11 @@ import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
 
 class LazergramLocalBuyActivity : BasePreferencesActivity() {
+    override fun onFragmentCreate(): Boolean {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false
+        return super.onFragmentCreate()
+    }
+
 
     override fun getTitle(): String = "Локальные покупки"
 

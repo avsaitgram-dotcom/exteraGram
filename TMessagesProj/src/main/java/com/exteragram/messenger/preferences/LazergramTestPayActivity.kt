@@ -28,6 +28,11 @@ import java.util.ArrayList
 
 /** LAZERGRAM: «Тестовая оплата». Локальная визуальная симуляция, ничего не отправляется. */
 class LazergramTestPayActivity : BasePreferencesActivity() {
+    override fun onFragmentCreate(): Boolean {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false
+        return super.onFragmentCreate()
+    }
+
 
     enum class PayItem {
         ENABLED, AUTOFILL, STYLE, NETWORK, SHOW_CVV, SECURE_3DS, FAIL, FAIL_TYPE, SOUND, SHOW_RECEIPT,

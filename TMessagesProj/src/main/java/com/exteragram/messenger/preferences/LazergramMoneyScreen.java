@@ -58,6 +58,12 @@ public class LazergramMoneyScreen extends BaseFragment {
     private boolean binding;
 
     @Override
+    public boolean onFragmentCreate() {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false;
+        return super.onFragmentCreate();
+    }
+
+    @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);

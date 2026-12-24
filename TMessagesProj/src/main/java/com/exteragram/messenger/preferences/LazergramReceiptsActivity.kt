@@ -10,6 +10,11 @@ import java.util.ArrayList
 
 /** LAZERGRAM: последние чеки тестовой оплаты (локальный визуальный список). */
 class LazergramReceiptsActivity : BasePreferencesActivity() {
+    override fun onFragmentCreate(): Boolean {
+        if (!com.exteragram.messenger.LazerGate.allow()) return false
+        return super.onFragmentCreate()
+    }
+
 
     private val clearId = 999_999
 
