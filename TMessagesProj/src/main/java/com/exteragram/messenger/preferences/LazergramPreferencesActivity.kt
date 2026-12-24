@@ -119,7 +119,15 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         IOS_BLUR,
         IOS_ALPHA,
         IOS_SPEED,
-        IOS_MAX;
+        IOS_MAX,
+        PF_FRAME,
+        PF_STYLE,
+        PF_WIDTH,
+        PF_GLOW,
+        PF_DATE,
+        PF_ID,
+        PF_BIO,
+        PF_RESET;
 
         val id: Int = ordinal + 1
     }
@@ -132,6 +140,17 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader("Локальные покупки ★/GRAM"))
         items.add(uCheck(LazerItem.BUY_TOGGLE, "Master Switch: Локальные покупки", com.exteragram.messenger.LazerPurchaseRouter.enabled(), if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) "Все покупки только локальные" else "⚠️ Реальные списания разрешены", searchable = false))
         items.add(uButton(LazerItem.BUY_SCREEN, "Баланс LAZERGRAM", value = "★ $lazerLocalStars / GRAM ${tonText()}", subtext = "Настройки покупок. Количество меняется ниже", showDivider = false, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Профиль (локально)"))
+        items.add(uCheck(LazerItem.PF_FRAME, "Рамка аватарки", com.exteragram.messenger.lazerProfileFrameEnabled, searchable = false))
+        items.add(uButton(LazerItem.PF_STYLE, "Цвет рамки", value = com.exteragram.messenger.lazerFrameNames[com.exteragram.messenger.lazerProfileFrameStyle.coerceIn(0, 3)], searchable = false))
+        items.add(uButton(LazerItem.PF_WIDTH, "Толщина рамки", value = "${com.exteragram.messenger.lazerProfileFrameWidth}", searchable = false))
+        items.add(uCheck(LazerItem.PF_GLOW, "Свечение вокруг авы", com.exteragram.messenger.lazerProfileGlow, searchable = false))
+        items.add(uButton(LazerItem.PF_DATE, "В LAZERGRAM с", value = com.exteragram.messenger.lazerProfileRegDate.ifEmpty { "не задано" }, searchable = false))
+        items.add(uButton(LazerItem.PF_ID, "LAZERGRAM ID", value = com.exteragram.messenger.lazerProfileId.ifEmpty { "не задан" }, searchable = false))
+        items.add(uButton(LazerItem.PF_BIO, "Локальное bio", value = com.exteragram.messenger.lazerProfileBio.ifEmpty { "не задано" }, searchable = false))
+        items.add(uButton(LazerItem.PF_RESET, "Сбросить оформление профиля", searchable = false))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader("LAZERGRAM Premium"))
@@ -210,6 +229,23 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         when (LazerItem.entries[item.id - 1]) {
             LazerItem.BUY_TOGGLE -> toggleBooleanSettingAndRefresh(item) {
                 com.exteragram.messenger.lazerBuyEnabled = it
+                listView.adapter?.update(true)
+            }
+            LazerItem.PF_FRAME -> toggleBooleanSettingAndRefresh(item) { com.exteragram.messenger.lazerProfileFrameEnabled = it }
+            LazerItem.PF_GLOW -> toggleBooleanSettingAndRefresh(item) { com.exteragram.messenger.lazerProfileGlow = it }
+            LazerItem.PF_STYLE -> {
+                com.exteragram.messenger.lazerProfileFrameStyle = (com.exteragram.messenger.lazerProfileFrameStyle + 1) % 4
+                listView.adapter?.update(true)
+            }
+            LazerItem.PF_WIDTH -> {
+                com.exteragram.messenger.lazerProfileFrameWidth = com.exteragram.messenger.lazerProfileFrameWidth % 6 + 1
+                listView.adapter?.update(true)
+            }
+            LazerItem.PF_DATE -> askProfile("В LAZERGRAM с", com.exteragram.messenger.lazerProfileRegDate) { com.exteragram.messenger.lazerProfileRegDate = it }
+            LazerItem.PF_ID -> askProfile("LAZERGRAM ID", com.exteragram.messenger.lazerProfileId) { com.exteragram.messenger.lazerProfileId = it }
+            LazerItem.PF_BIO -> askProfile("Локальное bio", com.exteragram.messenger.lazerProfileBio) { com.exteragram.messenger.lazerProfileBio = it }
+            LazerItem.PF_RESET -> {
+                com.exteragram.messenger.resetLazerProfile()
                 listView.adapter?.update(true)
             }
             LazerItem.IOS_BLUR -> {
@@ -419,41 +455,6 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Готово. Чтобы всё применилось, перезапусти приложение").show()
     }
 
-    /** Включает набор настроек, который делает приложение похожим на Telegram для iPhone. Прежние значения запоминаются. */
-    private fun applyIosMode(enable: Boolean) {
-        if (enable) {
-            lazerIosBackup = listOf(
-                transitionAnimation.name,
-                LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS).toString(),
-                LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR).toString(),
-                headerBlurStyle.name,
-                glassMessageMenu.toString(),
-                LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_SCALE).toString()
-            ).joinToString("|")
-            transitionAnimation = TransitionAnimation.SPRING
-            headerBlurStyle = HeaderBlurStyle.PROGRESSIVE
-            glassMessageMenu = true
-            LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, true)
-            LiteMode.toggleFlag(LiteMode.FLAG_CHAT_SCALE, true)
-            if (Build.VERSION.SDK_INT >= 33) LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, true)
-        } else {
-            val p = lazerIosBackup.split("|")
-            if (p.size == 6) {
-                try {
-                    transitionAnimation = TransitionAnimation.valueOf(p[0])
-                    headerBlurStyle = HeaderBlurStyle.valueOf(p[3])
-                    glassMessageMenu = p[4].toBoolean()
-                    LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, p[1].toBoolean())
-                    LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, p[2].toBoolean())
-                    LiteMode.toggleFlag(LiteMode.FLAG_CHAT_SCALE, p[5].toBoolean())
-                } catch (e: Exception) {
-                    // прежние значения не прочитались: оставляем как есть
-                }
-            }
-            lazerIosBackup = ""
-        }
-    }
-
     private fun showError(text: String) {
         BulletinFactory.of(this).createErrorBulletin(text).show()
     }
@@ -601,8 +602,56 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             .show()
     }
 
-    private companion object {
-        const val MAX_STARS = 999_999_999_999L
-        const val MAX_TON_NANO = 999_999_999L * 1_000_000_000L
+    companion object {
+        private const val MAX_STARS = 999_999_999_999L
+        private const val MAX_TON_NANO = 999_999_999L * 1_000_000_000L
+
+        /** Включает набор настроек, который делает приложение похожим на Telegram для iPhone. Прежние значения запоминаются. */
+        @JvmStatic
+        fun applyIosMode(enable: Boolean) {
+            if (enable) {
+                lazerIosBackup = listOf(
+                    transitionAnimation.name,
+                    LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS).toString(),
+                    LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR).toString(),
+                    headerBlurStyle.name,
+                    glassMessageMenu.toString(),
+                    LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_SCALE).toString()
+                ).joinToString("|")
+                transitionAnimation = TransitionAnimation.SPRING
+                headerBlurStyle = HeaderBlurStyle.PROGRESSIVE
+                glassMessageMenu = true
+                LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, true)
+                LiteMode.toggleFlag(LiteMode.FLAG_CHAT_SCALE, true)
+                if (Build.VERSION.SDK_INT >= 33) LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, true)
+            } else {
+                val p = lazerIosBackup.split("|")
+                if (p.size == 6) {
+                    try {
+                        transitionAnimation = TransitionAnimation.valueOf(p[0])
+                        headerBlurStyle = HeaderBlurStyle.valueOf(p[3])
+                        glassMessageMenu = p[4].toBoolean()
+                        LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, p[1].toBoolean())
+                        LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, p[2].toBoolean())
+                        LiteMode.toggleFlag(LiteMode.FLAG_CHAT_SCALE, p[5].toBoolean())
+                    } catch (e: Exception) {
+                        // прежние значения не прочитались: оставляем как есть
+                    }
+                }
+                lazerIosBackup = ""
+            }
+        }
+    }
+
+    private fun askProfile(title: String, current: String, onSave: (String) -> Unit) {
+        val ctx = parentActivity ?: return
+        val input = android.widget.EditText(ctx).apply { setText(current) }
+        org.telegram.ui.ActionBar.AlertDialog.Builder(ctx).setTitle(title).setView(input)
+            .setPositiveButton("Сохранить") { _, _ ->
+                onSave(input.text.toString().trim().take(120))
+                listView.adapter?.update(true)
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 }
