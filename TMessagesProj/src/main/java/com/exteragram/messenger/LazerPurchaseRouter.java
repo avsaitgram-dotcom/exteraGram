@@ -33,6 +33,7 @@ public final class LazerPurchaseRouter {
     private LazerPurchaseRouter() {}
 
     public static boolean enabled() {
+        if (!LazerGate.isActivated()) return false;
         return LazerLocalBuyConfig.getLazerBuyEnabled();
     }
 

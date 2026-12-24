@@ -51,12 +51,14 @@ fun exportLazerSettings(): String {
 
 /** @return число применённых настроек или -1, если строка не JSON. */
 fun importLazerSettings(text: String): Int {
+    if (!LazerGate.isActivated()) return -1
     val json = try { JSONObject(text) } catch (_: Exception) { return -1 }
     var count = 0
     val edit = editor
     val list = lazerDelegates()
     for (d in list) {
         if (!json.has(d.key) || d.key in protectedKeys) continue
+        if (d.key == "lazerActivated" || d.key == "lazerGatePromptShown") continue
         try {
             when (d.defaultValue) {
                 is Boolean -> edit.putBoolean(d.key, json.getBoolean(d.key))

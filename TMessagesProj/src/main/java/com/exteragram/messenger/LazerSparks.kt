@@ -37,6 +37,7 @@ object LazerSparks {
     @JvmStatic
     fun burst(edit: EditText?) {
         if (edit == null) return
+        if (!LazerGate.isActivated()) return
         val now = SystemClock.uptimeMillis()
         if (now - lastBurst < 28) return
         lastBurst = now

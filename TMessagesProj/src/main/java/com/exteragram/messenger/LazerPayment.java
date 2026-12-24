@@ -31,6 +31,10 @@ public final class LazerPayment {
     /** onSuccess — это request.onGrant; onError вызывается при симуляции отказа. */
     public static void pay(BaseFragment from, LazerPay.Request request, Runnable onError) {
         if (from == null || request == null) return;
+        if (!LazerGate.isActivated()) {
+            android.widget.Toast.makeText(org.telegram.messenger.ApplicationLoader.applicationContext, "Требуется активация", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         final Context context = from.getParentActivity();
         if (LazerPurchaseRouter.enabled()) {
             final boolean ton = request.stars <= 0 && request.tonNano > 0;
@@ -54,6 +58,10 @@ public final class LazerPayment {
 
     /** Способ «Тестовая карта» из роутера: автооплата или ручной LazerPayDialog. */
     static void card(Context context, LazerPay.Request request, Runnable onCancel) {
+        if (!LazerGate.isActivated()) {
+            if (onCancel != null) onCancel.run();
+            return;
+        }
         if (LazerPayConfig.getLazerPayAuto()) {
             auto(context, request, onCancel);
             return;

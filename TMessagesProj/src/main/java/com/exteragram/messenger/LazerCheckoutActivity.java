@@ -81,6 +81,13 @@ public class LazerCheckoutActivity extends BaseFragment {
     // ------------------------------------------------------------------ жизненный цикл
 
     @Override
+    public boolean onFragmentCreate() {
+        if (!LazerGate.allow()) return false;
+        return super.onFragmentCreate();
+    }
+
+
+    @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);

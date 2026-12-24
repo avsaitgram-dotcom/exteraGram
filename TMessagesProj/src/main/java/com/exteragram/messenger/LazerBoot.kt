@@ -14,6 +14,10 @@ import org.telegram.messenger.LiteMode
 object LazerBoot {
     @JvmStatic
     fun run() {
+        if (!LazerGate.isActivated()) {
+            LazerGate.restoreOriginalLook()
+            return
+        }
         if (lazerBootV2) return
         lazerBootV2 = true
         try {
