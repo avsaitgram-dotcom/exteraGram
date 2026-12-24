@@ -1154,7 +1154,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     // LAZERGRAM: parallax и скруглённый угол при свайпе назад
     private void lazerIosSlide(float value) {
-        if (!com.exteragram.messenger.LazerConfig.getLazerIosMode() || newBackTransitions() || containerView == null || containerViewBack == null) return;
+        if (!com.exteragram.messenger.LazerGlass.glassOn() || newBackTransitions() || containerView == null || containerViewBack == null) return;
         final int width = containerView.getMeasuredWidth();
         if (width <= 0) return;
         final boolean sliding = value > 0 && value < width;

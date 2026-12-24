@@ -175,7 +175,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
 
             setWillNotDraw(false);
-            if (resId != 0 && com.exteragram.messenger.LazerConfig.getLazerIosMode()) {
+            if (resId != 0 && com.exteragram.messenger.LazerGlass.glassOn()) {
                 setForeground(com.exteragram.messenger.LazerGlass.glassOverlay(dp(8), dp(8), dp(8), dp(8)));
             }
 

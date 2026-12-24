@@ -9310,6 +9310,10 @@ public class Theme {
     }
 
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+        final int lazerColor = com.exteragram.messenger.LazerAccent.color(key);
+        if (lazerColor != 0) {
+            return lazerColor;
+        }
         if (SharedConfig.compactMode) {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);

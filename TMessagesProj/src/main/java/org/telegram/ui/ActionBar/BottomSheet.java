@@ -1916,7 +1916,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     public void show() {
         com.exteragram.messenger.LazerGlass.applyWindow(getWindow());
         if (shadowDrawable != null) shadowDrawable.setAlpha(com.exteragram.messenger.LazerGlass.sheetAlpha());
-        if (com.exteragram.messenger.LazerConfig.getLazerIosMode() && containerView != null && containerView.getBackground() == shadowDrawable) {
+        if (com.exteragram.messenger.LazerGlass.glassOn() && containerView != null && containerView.getBackground() == shadowDrawable) {
             containerView.setForeground(com.exteragram.messenger.LazerGlass.glassOverlay(backgroundPaddingLeft, backgroundPaddingTop, backgroundPaddingLeft, 0));
         }
         if (!AndroidUtilities.isSafeToShow(getContext())) return;
