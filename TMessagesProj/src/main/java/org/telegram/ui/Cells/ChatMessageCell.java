@@ -6926,6 +6926,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 isAvatarVisible = false;
             }
             drawAvatar &= !isWidePostsExternalAvatarSuppressed();
+            if (com.exteragram.messenger.LazerExtraConfig.getLazerHideAvatars()) {
+                isAvatarVisible = false;
+                drawAvatar = false;
+            }
             avatarPressed = false;
             avatarPressedInside = false;
             namePressed = false;
@@ -12896,6 +12900,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public boolean needDrawAvatarOutside() {
+        if (com.exteragram.messenger.LazerExtraConfig.getLazerHideAvatars()) return false;
         return needDrawAvatar() && !isWidePostsExternalAvatarSuppressed();
     }
 
