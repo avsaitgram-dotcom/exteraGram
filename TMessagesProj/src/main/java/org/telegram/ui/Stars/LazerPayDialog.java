@@ -38,6 +38,7 @@ public class LazerPayDialog {
     }
 
     public static void show(Context ctx, String title, String amountLine, OnPaid onPaid, Runnable onDismiss) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         final TextView info = new TextView(ctx);
         info.setText(amountLine + "\n\nТестовая карта: 4242 4242 4242 4242, срок 12/36, CVV 000. Настоящие карты не принимаются, данные никуда не отправляются.");
         info.setTextSize(14);
@@ -118,6 +119,7 @@ public class LazerPayDialog {
 
     /** Вывод GRAM: уменьшает локальный баланс. Деньги никуда не уходят. */
     public static void withdrawGram(Context ctx, int account, Runnable done) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         final TextView info = new TextView(ctx);
         info.setText("Демо-вывод: деньги никуда не отправляются, уменьшается только локальный баланс. Доступно: "
                 + java.math.BigDecimal.valueOf(LazerConfig.getLazerLocalTonNano()).movePointLeft(9).stripTrailingZeros().toPlainString() + " GRAM");
@@ -169,6 +171,7 @@ public class LazerPayDialog {
 
     /** Пополнение GRAM (TON): выбор суммы, потом тот же ввод карты. Вместо открытия Fragment. */
     public static void topUpGram(Context ctx, int account) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         if (org.telegram.ui.Gifts.LazerTopUp.topUpGram(ctx, account)) return;
         final long[] amounts = {10, 50, 100, 500, 1000, 10000};
         final CharSequence[] names = new CharSequence[amounts.length];

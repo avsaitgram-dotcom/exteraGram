@@ -31,6 +31,7 @@ public class LazerGiftMessages implements NotificationCenter.NotificationCenterD
 
     /** Отправляет в чат сообщение о подарке NFT. */
     public static void sendNft(int account, long dialogId, TL_stars.TL_starGiftUnique gift) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         final String title = gift.title == null || gift.title.isEmpty() ? "NFT" : gift.title;
         final String text = PREFIX + ": дарю NFT " + title + " #" + gift.num + "\nhttps://t.me/nft/" + gift.slug;
         SendMessagesHelper.getInstance(account).sendMessage(
@@ -40,6 +41,7 @@ public class LazerGiftMessages implements NotificationCenter.NotificationCenterD
     @Override
     @SuppressWarnings("unchecked")
     public void didReceivedNotification(int id, int acc, Object... args) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         if (id != NotificationCenter.didReceiveNewMessages || args == null || args.length < 2) return;
         if (!(args[0] instanceof Long) || !(args[1] instanceof ArrayList)) return;
         final long dialogId = (Long) args[0];
