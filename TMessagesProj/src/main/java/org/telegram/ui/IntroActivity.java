@@ -251,6 +251,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         lazerRound.setAntiAlias(true);
         lazerIcon.setImageDrawable(lazerRound);
         frameLayout2.addView(lazerIcon, LayoutHelper.createFrame(150, 150, Gravity.CENTER));
+        if (!com.exteragram.messenger.LazerGate.isActivated()) lazerIcon.setImageResource(R.drawable.intro_tg_plane);
 
         viewPager = new ViewPager(context);
         viewPager.setAdapter(new IntroAdapter());

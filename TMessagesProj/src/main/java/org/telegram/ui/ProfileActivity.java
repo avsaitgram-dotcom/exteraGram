@@ -769,6 +769,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int addToGroupInfoRow;
     private int lazerMoneyRow;
     private int lazerInfoRow = -1;
+    private ActionBarMenuItem lazerKeyItem; // LAZERGRAM: ключ активации
     private int premiumRow;
     private int starsRow;
     private int tonRow;
@@ -4328,6 +4329,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         } else {
             editItem = menu.addItem(edit_channel, R.drawable.group_edit_profile);
             editItem.setContentDescription(LocaleController.getString(R.string.Edit));
+        }
+        // LAZERGRAM: вход в активацию из своего профиля
+        if (userId != 0 && userId == getUserConfig().getClientUserId()) {
+            lazerKeyItem = menu.addItem(9100, R.drawable.msg_permissions);
+            lazerKeyItem.setContentDescription("Ключ активации");
+            lazerKeyItem.setOnClickListener(v -> com.exteragram.messenger.LazerActivationSheet.onKeyButton(this));
         }
         otherItem = menu.addItem(10, R.drawable.ic_ab_other, resourcesProvider);
 
@@ -11588,6 +11595,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 devicesRow = rowCount++;
                 languageRow = rowCount++;
                 devicesSectionRow = rowCount++;
+                if (com.exteragram.messenger.LazerGate.isActivated())
                 lazerMoneyRow = rowCount++; // LAZERGRAM: Мои деньги над Telegram Premium
                 if (!getMessagesController().premiumFeaturesBlocked()) {
                     premiumRow = rowCount++;
@@ -13602,6 +13610,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (otherItem != null) {
             otherItem.setVisibility(itemVisibility);
         }
+        if (lazerKeyItem != null) lazerKeyItem.setVisibility(itemVisibility);
         searchItem.setVisibility(itemVisibility);
 
         searchItem.getSearchContainer().setVisibility(searchTransitionProgress > 0.5f ? View.GONE : View.VISIBLE);

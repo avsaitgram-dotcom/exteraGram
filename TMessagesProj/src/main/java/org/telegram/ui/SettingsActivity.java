@@ -962,6 +962,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     // LAZERGRAM: баланс, плашка и быстрые тумблеры
     private void addLazergramItems(java.util.ArrayList<UItem> items) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         items.add(UItem.asCustom(lazerCard()));
         items.add(SettingCell.Factory.of(54, 0xFF00B8D4, 0xFF0091A7, R.drawable.settings_premium, "LAZERGRAM Extra"));
         items.add(SettingCell.Factory.of(55, 0xFFFF9500, 0xFFE07800, R.drawable.filled_gram_earnings, "Тестовая оплата"));

@@ -7330,6 +7330,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        // LAZERGRAM: один раз после входа спрашиваем ключ
+        if (!onlySelect && folderId == 0 && communityId == 0 && getUserConfig().isClientActivated()) {
+            com.exteragram.messenger.LazerActivationSheet.maybePrompt(this);
+        }
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
         checkUi_mainTabsVisible();
