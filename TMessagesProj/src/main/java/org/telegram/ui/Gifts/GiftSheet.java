@@ -531,6 +531,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                         return;
                     }
                     // LAZERGRAM: вкладка @LAZERGRAM (вместо "Все") покупает только визуально, за локальные звёзды и TON
+                    if (com.exteragram.messenger.LazerGate.isActivated()) {
                     if (TAB_ALL != -1 && selectedTab == TAB_ALL && !(gift instanceof TL_stars.TL_starGiftUnique)) {
                         final boolean nftTap = item.accent && gift.availability_resale > 0;
                         if (!nftTap) {
@@ -545,6 +546,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                         }
                         // настоящий маркет NFT (Stars и TON, фильтры, карточка), покупка внутри - только локальная
                         LazerGiftShop.localMode = true;
+                    }
                     }
                     if (item.accent && gift.availability_resale > 0) {
                         final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
@@ -1025,6 +1027,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             if (!gifts.isEmpty()) {
                 TAB_ALL = tabs.size();
                 tabs.add("@LAZERGRAM");
+                if (!com.exteragram.messenger.LazerGate.isActivated()) tabs.set(TAB_ALL, getString(R.string.Gift2TabAll));
             }
             if ((userSettings == null || !userSettings.disallow_unique_stargifts) && myGiftsHaveUnique) {
                 TAB_MY_GIFTS = tabs.size();

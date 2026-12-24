@@ -61,6 +61,7 @@ public class LazerGiftShop {
 
     /** nft = true: нажали ячейку NFT (перепродажа), иначе обычный подарок. */
     public static void onGiftTap(Context ctx, int account, long dialogId, TL_stars.StarGift gift, boolean nft, BulletinFactory bulletins) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         if (!LazerConfig.getLazerLocalStarsEnabled()) {
             bulletins.createErrorBulletin("Включи локальные звёзды в настройках LAZERGRAM").show();
             return;
@@ -153,6 +154,7 @@ public class LazerGiftShop {
     }
 
     public static void confirmNft(Context ctx, int account, long dialogId, TL_stars.TL_starGiftUnique u, BulletinFactory bulletins, Runnable onBought) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         // LAZERGRAM: оплата как в настоящем окне, но за локальные звёзды или локальный GRAM
         final BaseFragment host = LaunchActivity.getSafeLastFragment();
         if (LazerPayConfig.getLazerPayEnabled() && host != null) {
@@ -227,6 +229,7 @@ public class LazerGiftShop {
      * Сообщение пишется в базу, поэтому остаётся после перезапуска.
      */
     public static void postToSaved(int account, TL_stars.TL_starGiftUnique bought) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return;
         try {
             final long self = UserConfig.getInstance(account).getClientUserId();
             final TL_stars.TL_starGiftUnique gift = LazerNftCache.owned(account, self, bought);

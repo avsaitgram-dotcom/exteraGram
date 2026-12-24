@@ -42,6 +42,10 @@ public class LazerTopUp {
 
     /** Покупка звёзд из стандартного окна «Купить звёзды». */
     public static void buyStars(Activity activity, int account, long stars, long amountMinor, String currency, Utilities.Callback2<Boolean, String> whenDone) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) {
+            if (whenDone != null) whenDone.run(false, null);
+            return;
+        }
         final String usdText = new BigDecimal(amountMinor).movePointLeft(2).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
                 + " " + (currency == null ? "USD" : currency);
         // для USD показываем и тенге по курсу из настроек
@@ -90,6 +94,7 @@ public class LazerTopUp {
 
     /** Пополнение GRAM (вместо открытия Fragment). Возвращает false, если локальный GRAM выключен. */
     public static boolean topUpGram(Context context, int account) {
+        if (!com.exteragram.messenger.LazerGate.isActivated()) return false;
         if (context == null) {
             return false;
         }
