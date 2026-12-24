@@ -5058,7 +5058,7 @@ public class LocaleController {
 
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
         final String value = getStringV2Raw(key, stringRes, fallback);
-        if (value == null || !value.contains("Telegram")) return value;
+        if (value == null || !value.contains("Telegram") || !com.exteragram.messenger.LazerStyle.getLazerBrand()) return value;
         String name = key;
         if (name == null && stringRes != 0) {
             try {
