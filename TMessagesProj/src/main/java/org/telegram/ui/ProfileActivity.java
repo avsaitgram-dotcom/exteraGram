@@ -768,6 +768,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int addToGroupButtonRow;
     private int addToGroupInfoRow;
     private int lazerMoneyRow;
+    private int lazerInfoRow = -1;
     private int premiumRow;
     private int starsRow;
     private int tonRow;
@@ -2616,6 +2617,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        com.exteragram.messenger.LazerMusic.stop(avatarImage);
         if (viewPositionWatcher != null) {
             viewPositionWatcher.shutdown();
             viewPositionWatcher = null;
@@ -5671,6 +5673,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 super.dispatchDraw(canvas);
                 if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                     animatedEmojiDrawable.getImageReceiver().startAnimation();
+                }
+                if (userId != 0 && userId == getUserConfig().getClientUserId()) {
+                    com.exteragram.messenger.LazerProfileFrame.draw(canvas, this, getImageReceiver().getRoundRadius()[0]);
+                    com.exteragram.messenger.LazerMusic.drawGlow(canvas, this);
                 }
             }
         };
@@ -10315,6 +10321,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         mainTabsHiddenByScroll = false;
+        if (userId != 0 && userId == getUserConfig().getClientUserId()) {
+            com.exteragram.messenger.LazerMusic.start(getParentActivity(), avatarImage);
+        }
         hideOnScrollTracker.reset();
         updateMainTabsVisibility();
         if (sharedMediaLayout != null) {
@@ -10369,6 +10378,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onPause() {
         super.onPause();
+        com.exteragram.messenger.LazerMusic.stop(avatarImage);
         if (undoView != null) {
             undoView.hide(true, 0);
         }
@@ -11376,6 +11386,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         notificationRow = -1;
         languageRow = -1;
         lazerMoneyRow = -1;
+        lazerInfoRow = -1;
         premiumRow = -1;
         starsRow = -1;
         tonRow = -1;
@@ -11635,6 +11646,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 infoStartRow = rowCount;
                 if ((!isBot && (hasPhone || !hasInfo)) && (user.id != UserConfig.getInstance(currentAccount).getClientUserId() || !ExteraConfig.getHidePhoneNumber())) {
                     phoneRow = rowCount++;
+                }
+                if (user != null && user.id == getUserConfig().getClientUserId() && !com.exteragram.messenger.LazerProfileConfig.lazerProfileInfo().isEmpty()) {
+                    lazerInfoRow = rowCount++;
                 }
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
                     userInfoRow = rowCount++;
@@ -14449,7 +14463,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     boolean containsRegistrationDate = false;
                     boolean containsQr = false;
                     boolean containsGift = false;
-                    if (position == birthdayRow) {
+                    if (position == lazerInfoRow) {
+                        detailCell.setTextAndValue(com.exteragram.messenger.LazerProfileConfig.lazerProfileInfo(), "Оформление LAZERGRAM · видно только вам", needsDivider);
+                    } else if (position == birthdayRow) {
                         TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
                         if (userFull != null && userFull.birthday != null) {
                             final boolean today = BirthdayController.isToday(userFull);
@@ -15382,6 +15398,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public int getItemViewType(int position) {
+            if (position == lazerInfoRow) {
+                return VIEW_TYPE_TEXT_DETAIL;
+            }
             if (position == lazerCardRow) {
                 return VIEW_TYPE_LAZER_CARD;
             }
@@ -16778,6 +16797,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, notificationRow, sparseIntArray);
             put(++pointer, languageRow, sparseIntArray);
             put(++pointer, lazerMoneyRow, sparseIntArray);
+            put(++pointer, lazerInfoRow, sparseIntArray);
             put(++pointer, premiumRow, sparseIntArray);
             put(++pointer, starsRow, sparseIntArray);
             put(++pointer, businessRow, sparseIntArray);

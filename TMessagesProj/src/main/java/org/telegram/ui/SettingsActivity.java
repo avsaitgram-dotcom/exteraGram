@@ -880,8 +880,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(40, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, "Мои деньги"));
-        items.add(SettingCell.Factory.of(41, 0xFF34C759, 0xFF28A745, R.drawable.filled_gram_earnings, com.exteragram.messenger.LazerPurchaseRouter.enabled() ? "Покупки: только локальные" : "Локальные покупки: выкл"));
+        addLazergramItems(items);
         if (!getMessagesController().premiumFeaturesBlocked()) {
             items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
         }
@@ -961,6 +960,130 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
     }
 
+    // LAZERGRAM: баланс, плашка и быстрые тумблеры
+    private void addLazergramItems(java.util.ArrayList<UItem> items) {
+        items.add(UItem.asCustom(lazerCard()));
+        items.add(SettingCell.Factory.of(54, 0xFF00B8D4, 0xFF0091A7, R.drawable.settings_premium, "LAZERGRAM Extra"));
+        items.add(SettingCell.Factory.of(55, 0xFFFF9500, 0xFFE07800, R.drawable.filled_gram_earnings, "Тестовая оплата"));
+        final boolean buy = com.exteragram.messenger.LazerPurchaseRouter.enabled();
+        final String balance = "★ " + com.exteragram.messenger.LazerConfig.getLazerLocalStars()
+                + " · GRAM " + com.exteragram.messenger.LazerPurchaseRouter.gram(com.exteragram.messenger.LazerConfig.getLazerLocalTonNano());
+        items.add(SettingCell.Factory.of(40, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, "LAZERGRAM: " + balance));
+        items.add(SettingCell.Factory.of(41, 0xFF34C759, 0xFF28A745, R.drawable.filled_gram_earnings, "Локальные покупки: настройки"));
+        items.add(SettingCell.Factory.of(47, 0xFFFF2D55, 0xFFD6204A, R.drawable.settings_premium, "Все настройки LAZERGRAM"));
+        items.add(UItem.asCheck(42, "Локальные покупки").setChecked(buy));
+        items.add(UItem.asCheck(43, "Режим iPhone").setChecked(com.exteragram.messenger.LazerConfig.getLazerIosMode()));
+        items.add(UItem.asCheck(44, "Жидкое стекло").setChecked(org.telegram.messenger.LiteMode.isEnabledSetting(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS)));
+        items.add(UItem.asCheck(45, "Тестовая карта").setChecked(com.exteragram.messenger.LazerPayConfig.getLazerPayEnabled()));
+        items.add(UItem.asCheck(46, "Режим призрака").setChecked(lazerGhostAll()));
+        items.add(UItem.asCheck(48, "Все визуалы LAZERGRAM").setChecked(com.exteragram.messenger.LazerStyle.getLazerVisuals()));
+        items.add(UItem.asCheck(49, "Telegram → LAZERGRAM").setChecked(com.exteragram.messenger.LazerStyle.getLazerBrand()));
+        items.add(SettingCell.Factory.of(50, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, "Пресеты стилей"));
+        items.add(SettingCell.Factory.of(51, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, "Магазин LAZERGRAM"));
+        items.add(SettingCell.Factory.of(52, 0xFF8E8E93, 0xFF636366, R.drawable.settings_premium, "Сбросить визуалы"));
+        items.add(SettingCell.Factory.of(53, 0xFF1BA4ED, 0xFF1488E1, R.drawable.settings_premium, "О LAZERGRAM"));
+        items.add(UItem.asShadow(com.exteragram.messenger.LazerPurchaseRouter.blocksReal()
+                ? "Все покупки только локальные, реальные списания запрещены."
+                : "⚠️ Реальные списания разрешены."));
+    }
+
+    private android.widget.LinearLayout lazerCardView;
+    private android.widget.TextView lazerCardText;
+
+    private View lazerCard() {
+        final Context context = getContext();
+        final org.telegram.tgnet.TLRPC.User self = getUserConfig().getCurrentUser();
+        if (lazerCardView == null || lazerCardView.getContext() != context) {
+            lazerCardView = new android.widget.LinearLayout(context);
+            lazerCardView.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            lazerCardView.setPadding(org.telegram.messenger.AndroidUtilities.dp(16), org.telegram.messenger.AndroidUtilities.dp(12), org.telegram.messenger.AndroidUtilities.dp(16), org.telegram.messenger.AndroidUtilities.dp(12));
+            final org.telegram.ui.Components.BackupImageView avatar = new org.telegram.ui.Components.BackupImageView(context);
+            avatar.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(24));
+            if (self != null) avatar.setForUserOrChat(self, new org.telegram.ui.Components.AvatarDrawable(self));
+            lazerCardView.addView(avatar, new android.widget.LinearLayout.LayoutParams(org.telegram.messenger.AndroidUtilities.dp(48), org.telegram.messenger.AndroidUtilities.dp(48)));
+            lazerCardText = new android.widget.TextView(context);
+            lazerCardText.setTextSize(15);
+            lazerCardText.setPadding(org.telegram.messenger.AndroidUtilities.dp(14), 0, 0, 0);
+            lazerCardView.addView(lazerCardText);
+            lazerCardView.setOnClickListener(v -> presentSettingFragment(new com.exteragram.messenger.preferences.LazergramPreferencesActivity()));
+        }
+        lazerCardText.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText));
+        lazerCardText.setText("LAZERGRAM · " + (self == null ? "" : org.telegram.messenger.ContactsController.formatName(self.first_name, self.last_name))
+                + (com.exteragram.messenger.LazerConfig.getLazerLocalBadge() ? " ✔" : "")
+                + "\n★ " + com.exteragram.messenger.LazerConfig.getLazerLocalStars()
+                + " · GRAM " + com.exteragram.messenger.LazerPurchaseRouter.gram(com.exteragram.messenger.LazerConfig.getLazerLocalTonNano()));
+        return lazerCardView;
+    }
+
+    private static boolean lazerGhostAll() {
+        return com.exteragram.messenger.LazerConfig.getLazerGhostRead() && com.exteragram.messenger.LazerConfig.getLazerGhostTyping()
+                && com.exteragram.messenger.LazerConfig.getLazerGhostOnline() && com.exteragram.messenger.LazerConfig.getLazerGhostKeepDeleted();
+    }
+
+    private boolean onLazergramToggle(int id) {
+        if (id == 42) {
+            com.exteragram.messenger.LazerLocalBuyConfig.setLazerBuyEnabled(!com.exteragram.messenger.LazerPurchaseRouter.enabled());
+        } else if (id == 43) {
+            final boolean on = !com.exteragram.messenger.LazerConfig.getLazerIosMode();
+            com.exteragram.messenger.preferences.LazergramPreferencesActivity.applyIosMode(on);
+            com.exteragram.messenger.LazerConfig.setLazerIosMode(on);
+        } else if (id == 44) {
+            if (android.os.Build.VERSION.SDK_INT < 33) {
+                android.widget.Toast.makeText(getContext(), "Жидкое стекло работает на Android 13 и новее", android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                org.telegram.messenger.LiteMode.toggleFlag(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS,
+                        !org.telegram.messenger.LiteMode.isEnabledSetting(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS));
+            }
+        } else if (id == 45) {
+            com.exteragram.messenger.LazerPayConfig.setLazerPayEnabled(!com.exteragram.messenger.LazerPayConfig.getLazerPayEnabled());
+        } else if (id == 46) {
+            final boolean on = !lazerGhostAll();
+            com.exteragram.messenger.LazerConfig.setLazerGhostRead(on);
+            com.exteragram.messenger.LazerConfig.setLazerGhostTyping(on);
+            com.exteragram.messenger.LazerConfig.setLazerGhostOnline(on);
+            com.exteragram.messenger.LazerConfig.setLazerGhostKeepDeleted(on);
+        } else if (id == 48) {
+            com.exteragram.messenger.LazerStyle.setLazerVisualsEnabled(!com.exteragram.messenger.LazerStyle.getLazerVisuals());
+        } else if (id == 49) {
+            com.exteragram.messenger.LazerStyle.setLazerBrand(!com.exteragram.messenger.LazerStyle.getLazerBrand());
+            android.widget.Toast.makeText(getContext(), "Перезапустите приложение, чтобы обновить все надписи", android.widget.Toast.LENGTH_SHORT).show();
+        } else if (id == 50) {
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext())
+                    .setTitle("Пресеты стилей")
+                    .setItems(new CharSequence[]{"LAZER Glass", "iOS 18", "Minimal", "TON Dark", "Night Neon"}, (d, which) -> {
+                        com.exteragram.messenger.LazerStyle.applyLazerPreset(which);
+                        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    })
+                    .show();
+        } else if (id == 51) {
+            presentSettingFragment(new com.exteragram.messenger.preferences.LazergramShopActivity());
+        } else if (id == 52) {
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext())
+                    .setTitle("Сбросить визуалы?")
+                    .setMessage("Балансы, покупки и чеки останутся.")
+                    .setPositiveButton("Сбросить", (d, w) -> {
+                        com.exteragram.messenger.LazerStyle.resetLazerVisuals();
+                        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    })
+                    .setNegativeButton("Отмена", null)
+                    .show();
+        } else if (id == 53) {
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext())
+                    .setTitle("О LAZERGRAM")
+                    .setMessage("Персональный форк exteraGram.\nВерсия " + org.telegram.messenger.BuildVars.BUILD_VERSION_STRING)
+                    .setNeutralButton("Сбросить визуалы", (d, w) -> {
+                        com.exteragram.messenger.LazerStyle.resetLazerVisuals();
+                        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    })
+                    .setPositiveButton("OK", null)
+                    .show();
+        } else {
+            return false;
+        }
+        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        return true;
+    }
+
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item.object instanceof TLRPC.TL_attachMenuBot) {
             TLRPC.TL_attachMenuBot attachMenuBot = (TLRPC.TL_attachMenuBot) item.object;
@@ -994,7 +1117,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             return;
         }
+        if (onLazergramToggle(item.id)) return;
         switch (item.id) {
+            case 54:
+                presentSettingFragment(new com.exteragram.messenger.preferences.LazergramExtraActivity());
+                break;
+            case 55:
+                presentSettingFragment(new com.exteragram.messenger.preferences.LazergramTestPayActivity());
+                break;
+            case 47:
+                presentSettingFragment(new com.exteragram.messenger.preferences.LazergramPreferencesActivity());
+                break;
             case -1:
                 presentSettingFragment(new com.exteragram.messenger.preferences.LazergramPreferencesActivity());
                 break;

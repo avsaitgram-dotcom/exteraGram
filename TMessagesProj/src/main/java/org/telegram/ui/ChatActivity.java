@@ -5036,6 +5036,9 @@ public class ChatActivity extends BaseFragment implements
         }
         removingFromParent = false;
         fragmentView = contentView = new ChatActivityFragmentView(context, parentLayout);
+        if (com.exteragram.messenger.LazerExtraConfig.getLazerChatEffect() > 0) {
+            contentView.addView(new com.exteragram.messenger.LazerChatEffectView(context), 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
 
         if (viewPositionWatcher != null) {
             viewPositionWatcher.shutdown();
