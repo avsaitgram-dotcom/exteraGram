@@ -46,6 +46,16 @@ class LazergramExtraActivity : BasePreferencesActivity() {
         items.add(uButton(18, "Цвет свечения", value = lazerMusicColorNames[lazerProfileMusicColor.coerceIn(0, 3)], searchable = false))
         items.add(UItem.asShadow("Видно только на этом устройстве. Серверный статус музыки не меняется."))
 
+        if (LazerGate.isAdminUnlocked()) {
+            items.add(UItem.asHeader("Админ-панель (локально)"))
+            items.add(uCheck(30, "Кнопка с самолётиком", LazerGate.lazerAdminPanelEnabled, searchable = false))
+            if (LazerGate.canShowAdmin()) items.add(uButton(31, "Открыть админ-панель", searchable = false))
+            items.add(UItem.asShadow("Только локально. Серверные права не меняются"))
+        } else {
+            items.add(uButton(32, "Разблокировать админ-панель", searchable = false))
+            items.add(UItem.asShadow())
+        }
+
         items.add(UItem.asHeader("Настройки мода"))
         items.add(uButton(20, "Статус LAZERGRAM", searchable = false))
         items.add(uButton(21, "Экспорт настроек", subtext = "Копирует JSON в буфер обмена", searchable = false))
@@ -73,6 +83,13 @@ class LazergramExtraActivity : BasePreferencesActivity() {
             16 -> toggleBooleanSettingAndRefresh(item) { lazerProfileMusicGlow = it }
             17 -> toggleBooleanSettingAndRefresh(item) { lazerProfileMusicSway = it }
             18 -> { lazerProfileMusicColor = (lazerProfileMusicColor + 1) % 4; refresh() }
+            30 -> toggleBooleanSettingAndRefresh(item) {
+                LazerGate.lazerAdminPanelEnabled = it
+                LazerAdmin.sync(parentActivity)
+                refresh()
+            }
+            31 -> LazerAdmin.openPanel(parentActivity) { refresh() }
+            32 -> LazerAdmin.openUnlock(parentActivity) { refresh() }
             20 -> showStatus()
             21 -> {
                 AndroidUtilities.addToClipboard(exportLazerSettings())
