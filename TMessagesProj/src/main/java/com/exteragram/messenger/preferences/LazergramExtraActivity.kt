@@ -46,15 +46,12 @@ class LazergramExtraActivity : BasePreferencesActivity() {
         items.add(uButton(18, "Цвет свечения", value = lazerMusicColorNames[lazerProfileMusicColor.coerceIn(0, 3)], searchable = false))
         items.add(UItem.asShadow("Видно только на этом устройстве. Серверный статус музыки не меняется."))
 
-        if (LazerGate.isAdminUnlocked()) {
-            items.add(UItem.asHeader("Админ-панель (локально)"))
-            items.add(uCheck(30, "Кнопка с самолётиком", LazerGate.lazerAdminPanelEnabled, searchable = false))
-            if (LazerGate.canShowAdmin()) items.add(uButton(31, "Открыть админ-панель", searchable = false))
-            items.add(UItem.asShadow("Только локально. Серверные права не меняются"))
-        } else {
-            items.add(uButton(32, "Разблокировать админ-панель", searchable = false))
-            items.add(UItem.asShadow())
-        }
+        items.add(UItem.asHeader("Подписчики и боты (визуально)"))
+        items.add(uCheck(50, "Накрутка подписчиков", lazerFakeStatsEnabled, searchable = false))
+        items.add(uButton(52, "Добавить подписчиков", value = "$lazerFakeSubs", searchable = false))
+        items.add(uCheck(60, "Боты и звёзды за реакцию", lazerFakeBotsEnabled, searchable = false))
+        items.add(uButton(61, "Сбросить визуальные звёзды", value = "$lazerFakeStars", searchable = false))
+        items.add(UItem.asShadow("Видно только вам. Звёзды за реакцию списываются настоящие"))
 
         items.add(UItem.asHeader("Настройки мода"))
         items.add(uButton(20, "Статус LAZERGRAM", searchable = false))
@@ -83,13 +80,13 @@ class LazergramExtraActivity : BasePreferencesActivity() {
             16 -> toggleBooleanSettingAndRefresh(item) { lazerProfileMusicGlow = it }
             17 -> toggleBooleanSettingAndRefresh(item) { lazerProfileMusicSway = it }
             18 -> { lazerProfileMusicColor = (lazerProfileMusicColor + 1) % 4; refresh() }
-            30 -> toggleBooleanSettingAndRefresh(item) {
-                LazerGate.lazerAdminPanelEnabled = it
-                LazerAdmin.sync(parentActivity)
+            50 -> toggleBooleanSettingAndRefresh(item) { lazerFakeStatsEnabled = it }
+            52 -> ask("Добавить подписчиков", lazerFakeSubs.toString()) {
+                lazerFakeSubs = (it.trim().toIntOrNull() ?: 0).coerceIn(0, 100_000_000)
                 refresh()
             }
-            31 -> LazerAdmin.openPanel(parentActivity) { refresh() }
-            32 -> LazerAdmin.openUnlock(parentActivity) { refresh() }
+            60 -> toggleBooleanSettingAndRefresh(item) { lazerFakeBotsEnabled = it }
+            61 -> { lazerFakeStars = 0; refresh() }
             20 -> showStatus()
             21 -> {
                 AndroidUtilities.addToClipboard(exportLazerSettings())
