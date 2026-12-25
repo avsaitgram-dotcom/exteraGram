@@ -13,6 +13,9 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.widget.Toast
 import com.exteragram.messenger.config.BooleanPref
+import com.exteragram.messenger.config.IntegerPref
+import com.exteragram.messenger.config.LongPref
+import com.exteragram.messenger.config.StringPref
 import com.exteragram.messenger.config.registeredKeys
 import com.exteragram.messenger.preferences.LazergramPreferencesActivity
 import org.telegram.messenger.ApplicationLoader
@@ -28,9 +31,56 @@ object LazerGate {
     @JvmStatic
     var lazerGatePromptShown by BooleanPref(false)
 
+    // админ-панель: отдельный ключ, только локально
+    private var lazerAdminUnlocked by BooleanPref(false)
+    private var lazerAdminKey by StringPref("LAZERGRAMU")
+    private var lazerAdminFailCount by IntegerPref(0)
+    private var lazerAdminLockedUntil by LongPref(0L)
+
+    @JvmStatic
+    var lazerAdminPanelEnabled by BooleanPref(true)
+
+    @JvmStatic
+    fun isAdminUnlocked(): Boolean = isActivated() && lazerAdminUnlocked
+
+    @JvmStatic
+    fun canShowAdmin(): Boolean = isAdminUnlocked() && lazerAdminPanelEnabled
+
+    @JvmStatic
+    fun adminLockRemainingMs(): Long =
+        (lazerAdminLockedUntil - System.currentTimeMillis()).coerceIn(0L, 300_000L)
+
+    @JvmStatic
+    fun tryUnlockAdmin(input: String?): Boolean {
+        if (!isActivated() || adminLockRemainingMs() > 0L) return false
+        if (input != null && input.trim().equals(lazerAdminKey, ignoreCase = true)) {
+            lazerAdminUnlocked = true
+            lazerAdminFailCount = 0
+            lazerAdminLockedUntil = 0L
+            flush()
+            return true
+        }
+        val fails = lazerAdminFailCount + 1
+        if (fails >= 5) {
+            lazerAdminLockedUntil = System.currentTimeMillis() + 300_000L
+            lazerAdminFailCount = 0
+        } else {
+            lazerAdminFailCount = fails
+        }
+        flush()
+        return false
+    }
+
+    @JvmStatic
+    fun resetAdmin() {
+        lazerAdminUnlocked = false
+        flush()
+    }
+
     init {
         // чтобы активацию нельзя было включить импортом файла настроек
         registeredKeys.removeAll { it.key == "lazerActivated" || it.key == "lazerGatePromptShown" }
+        registeredKeys.removeAll { it.key.startsWith("lazerAdmin") }
     }
 
     /** Эти ключи читаются как есть и без активации: они нужны, чтобы убрать следы мода. */
@@ -52,6 +102,7 @@ object LazerGate {
     @JvmStatic
     fun reset() {
         restoreOriginalLook()
+        lazerAdminUnlocked = false
         lazerActivated = false
         // снимаем локальную галочку, если её ставил мод
         for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {

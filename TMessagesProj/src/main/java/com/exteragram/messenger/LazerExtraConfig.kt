@@ -40,6 +40,8 @@ private fun lazerDelegates(): List<com.exteragram.messenger.config.BasePref<*>> 
     // обращение загружает файлы настроек, чтобы их ключи зарегистрировались
     listOf<Any>(lazerIosMode, lazerPayEnabled, lazerBuyEnabled, lazerProfileGlow, lazerVisuals, lazerIosBlur)
     return allDelegates.filter { it.key.startsWith("lazer") }
+    // ключ и состояние админ-панели не попадают в экспорт и импорт
+        .filterNot { it.key.startsWith("lazerAdmin") }
 }
 
 fun exportLazerSettings(): String {
