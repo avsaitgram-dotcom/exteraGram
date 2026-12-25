@@ -2135,6 +2135,7 @@ public class StarsController {
             committed = true;
 
             final TLRPC.TL_messages_sendPaidReaction req = new TLRPC.TL_messages_sendPaidReaction();
+            if (message.did < 0) com.exteragram.messenger.LazerBots.onStarsSent((int) amount); // LAZERGRAM
             req.peer = messagesController.getInputPeer(message.did);
             req.msg_id = message.mid;
             req.random_id = Utilities.random.nextLong() & 0xFFFFFFFFL | ((long) connectionsManager.getCurrentTime() << 32L);
