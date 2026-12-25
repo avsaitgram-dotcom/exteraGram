@@ -1458,6 +1458,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                         newSubtitle = LocaleController.formatPluralString("Members", result[0]).replace(String.format("%d", result[0]), shortNumber);
                     } else {
                         newSubtitle = LocaleController.formatPluralString("Subscribers", result[0]).replace(String.format("%d", result[0]), shortNumber);
+                        newSubtitle = com.exteragram.messenger.LazerStats.subscribers(newSubtitle, info.participants_count); // LAZERGRAM
                     }
                 }
             } else {
