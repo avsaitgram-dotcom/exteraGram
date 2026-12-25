@@ -7467,6 +7467,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         com.exteragram.messenger.LazerSecure.apply(getWindow());
+        com.exteragram.messenger.LazerAdmin.sync(this); // LAZERGRAM
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
