@@ -12669,6 +12669,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else {
                             statusString = LocaleController.formatPluralString("Subscribers", chatInfo.participants_count);
                             profileStatusString = LocaleController.formatPluralStringComma("Subscribers", chatInfo.participants_count);
+                            statusString = com.exteragram.messenger.LazerStats.subscribers(statusString, chatInfo.participants_count); // LAZERGRAM
+                            profileStatusString = com.exteragram.messenger.LazerStats.subscribers(profileStatusString, chatInfo.participants_count);
                         }
                     }
                 }
