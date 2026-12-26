@@ -33,6 +33,7 @@ var lazerFakeStatsEnabled by BooleanPref(false)
 var lazerFakeSubs by IntegerPref(0)
 var lazerFakeBotsEnabled by BooleanPref(false)
 var lazerFakeStars by IntegerPref(0)
+var lazerChannelLink by StringPref("")
 
 val lazerEffectNames = arrayOf("Выкл", "Снег", "Звёзды", "Неон")
 val lazerMusicModes = arrayOf("Выкл", "Басы", "Ритм", "Авто")
@@ -44,7 +45,8 @@ private val protectedKeys = setOf("lazerBuyEnabled", "lazerBuyBlockReal")
 private fun lazerDelegates(): List<com.exteragram.messenger.config.BasePref<*>> {
     // обращение загружает файлы настроек, чтобы их ключи зарегистрировались
     listOf<Any>(lazerIosMode, lazerPayEnabled, lazerBuyEnabled, lazerProfileGlow, lazerVisuals, lazerIosBlur)
-    return allDelegates.filter { it.key.startsWith("lazer") }
+    // ключ админ-панели не попадает в экспорт и импорт
+    return allDelegates.filter { it.key.startsWith("lazer") && !it.key.startsWith("lazerAdmin") }
 }
 
 fun exportLazerSettings(): String {
