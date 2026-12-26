@@ -53,6 +53,17 @@ class LazergramExtraActivity : BasePreferencesActivity() {
         items.add(uButton(61, "Сбросить визуальные звёзды", value = "$lazerFakeStars", searchable = false))
         items.add(UItem.asShadow("Видно только вам. Звёзды за реакцию списываются настоящие"))
 
+        items.add(uButton(70, "Страница LAZERGRAM", searchable = false))
+        items.add(uButton(71, "Ссылка на канал мода", value = lazerChannelLink.ifEmpty { "нет" }, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("PORTALMODS (локально)"))
+        items.add(uCheck(80, "PORTALMODS (локально)", lazerPortalEnabled, searchable = false))
+        if (lazerPortalEnabled) items.add(uButton(81, "Открыть PORTALMODS", searchable = false))
+        items.add(uButton(82, "Добавить свой package", value = lazerPortalCustomPackages.ifEmpty { "нет" }, searchable = false))
+        items.add(uButton(83, "Сбросить предупреждение", searchable = false))
+        items.add(UItem.asShadow("Только переход между установленными приложениями. Ничего не скачивается"))
+
         items.add(UItem.asHeader("Настройки мода"))
         items.add(uButton(20, "Статус LAZERGRAM", searchable = false))
         items.add(uButton(21, "Экспорт настроек", subtext = "Копирует JSON в буфер обмена", searchable = false))
@@ -69,7 +80,7 @@ class LazergramExtraActivity : BasePreferencesActivity() {
             }
             2 -> toggleBooleanSettingAndRefresh(item) { lazerHideAvatars = it }
             3 -> { lazerChatEffect = (lazerChatEffect + 1) % 4; refresh() }
-            4 -> toggleBooleanSettingAndRefresh(item) { if (SharedConfig.compactMode != it) SharedConfig.toggleCompactMode() }
+            4 -> toggleBooleanSettingAndRefresh(item) { if (SharedConfig.compactMode != it) SharedConfig.compactMode = it }
             5 -> { lazerAccent = (lazerAccent + 1) % 5; refresh() }
             10 -> toggleBooleanSettingAndRefresh(item) { lazerProfileMusicEnabled = it }
             11 -> pickTrack()
@@ -87,6 +98,18 @@ class LazergramExtraActivity : BasePreferencesActivity() {
             }
             60 -> toggleBooleanSettingAndRefresh(item) { lazerFakeBotsEnabled = it }
             61 -> { lazerFakeStars = 0; refresh() }
+            70 -> toast("Страница LAZERGRAM")
+            71 -> ask("Ссылка на канал мода", lazerChannelLink) {
+                lazerChannelLink = it.trim()
+                refresh()
+            }
+            80 -> toggleBooleanSettingAndRefresh(item) { lazerPortalEnabled = it }
+            81 -> parentActivity?.let { it.startActivity(android.content.Intent(it, com.exteragram.messenger.LazergramPortalActivity::class.java)) }
+            82 -> ask("Свои package (через ;)", lazerPortalCustomPackages) {
+                lazerPortalCustomPackages = it.trim()
+                refresh()
+            }
+            83 -> { lazerPortalWarned = false; toast("Предупреждение будет показано снова") }
             20 -> showStatus()
             21 -> {
                 AndroidUtilities.addToClipboard(exportLazerSettings())
@@ -98,7 +121,7 @@ class LazergramExtraActivity : BasePreferencesActivity() {
                 refresh()
             }
             23 -> {
-                resetLazerVisuals()
+                resetLazerExtra()
                 LazerSecure.apply(parentActivity?.window)
                 refresh()
                 toast("Визуалы сброшены")
