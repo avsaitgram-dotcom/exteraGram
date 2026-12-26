@@ -46,6 +46,7 @@ public class LazergramPortalActivity extends Activity {
     private static final int DRAWER_WIDTH_DP = 260;
 
     private FrameLayout root;
+    private LazerStore store;
     private LinearLayout list;
     private LinearLayout drawer;
     private View shade;
@@ -81,9 +82,10 @@ public class LazergramPortalActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         title.setShadowLayer(dp(12), 0, 0, NEON);
         page.addView(title);
+        store = new LazerStore(this, page);
         list = column();
         page.addView(list);
-        page.addView(text("PORTALMODS — только переход между установленными приложениями. Ничего не скачивается и не изменяется", 13));
+        page.addView(text("PORTALMODS — только переход между установленными приложениями. Моды берутся только из официальных источников, установку подтверждаете вы", 13));
         final ScrollView scroll = new ScrollView(this);
         scroll.addView(page);
         root.addView(scroll);
@@ -289,6 +291,12 @@ public class LazergramPortalActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (store != null) store.onResult(requestCode, resultCode, data);
+    }
+
+    @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (drawer != null && !busy) {
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
@@ -315,6 +323,7 @@ public class LazergramPortalActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (store != null) store.destroy();
         if (animator != null) {
             animator.removeAllListeners();
             animator.cancel();
