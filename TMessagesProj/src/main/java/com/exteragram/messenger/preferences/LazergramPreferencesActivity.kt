@@ -132,7 +132,13 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
         PF_DATE,
         PF_ID,
         PF_BIO,
-        PF_RESET;
+        PF_RESET,
+        PLUS,
+        MOD_STORE,
+        EXTERA_SETTINGS,
+        EXTERA_OPEN,
+        AYU_OPEN,
+        AYU_INFO;
 
         val id: Int = ordinal + 1
     }
@@ -142,6 +148,27 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
     private fun tonText(): String = BigDecimal(lazerLocalTonNano).movePointLeft(9).stripTrailingZeros().toPlainString()
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(uButton(LazerItem.PLUS, "Расширенные настройки", subtext = "Шрифты, стили, звонки, серия, оптимизация", showDivider = false, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Моды"))
+        items.add(uButton(LazerItem.MOD_STORE, "Поиск и скачивание модов", subtext = "PORTALMODS: только официальные источники", showDivider = false, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Настройки exteraGram"))
+        items.add(uButton(LazerItem.EXTERA_SETTINGS, "Настройки exteraGram внутри LAZERGRAM", searchable = false))
+        items.add(uButton(LazerItem.EXTERA_OPEN, "Открыть приложение exteraGram", showDivider = false, searchable = false))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader("Настройки AyuGram"))
+        items.add(uCheck(LazerItem.GHOST_READ, "Не отмечать прочитанным", lazerGhostRead, searchable = false))
+        items.add(uCheck(LazerItem.GHOST_TYPING, "Не показывать «печатает…»", lazerGhostTyping, searchable = false))
+        items.add(uCheck(LazerItem.GHOST_ONLINE, "Скрывать «в сети»", lazerGhostOnline, searchable = false))
+        items.add(uCheck(LazerItem.GHOST_DELETED, "Сохранять удалённые сообщения", lazerGhostKeepDeleted, searchable = false))
+        items.add(uButton(LazerItem.AYU_OPEN, "Открыть приложение AyuGram", searchable = false))
+        items.add(uButton(LazerItem.AYU_INFO, "AyuGram: разрешения и память", showDivider = false, searchable = false))
+        items.add(UItem.asShadow("Переключатели действуют в LAZERGRAM. Настройки внутри другого приложения меняются только в нём"))
+
         items.add(UItem.asHeader("Локальные покупки ★/GRAM"))
         items.add(uCheck(LazerItem.BUY_TOGGLE, "Master Switch: Локальные покупки", com.exteragram.messenger.LazerPurchaseRouter.enabled(), if (com.exteragram.messenger.LazerPurchaseRouter.enabled()) "Все покупки только локальные" else "⚠️ Реальные списания разрешены", searchable = false))
         items.add(uButton(LazerItem.BUY_SCREEN, "Баланс LAZERGRAM", value = "★ $lazerLocalStars / GRAM ${tonText()}", subtext = "Настройки покупок. Количество меняется ниже", showDivider = false, searchable = false))
@@ -453,6 +480,38 @@ class LazergramPreferencesActivity : BasePreferencesActivity() {
             LazerItem.OTHER -> presentFragment(OtherPreferencesActivity())
             LazerItem.EXPORT_SETTINGS -> PreferencesUtils.getInstance().exportSettings(this)
             LazerItem.MEMORY -> listView.adapter?.update(true)
+            LazerItem.PLUS -> presentFragment(com.exteragram.messenger.LazerPlusActivity())
+            LazerItem.MOD_STORE -> {
+                if (!com.exteragram.messenger.lazerPortalEnabled) {
+                    showError("Включите PORTALMODS в разделе Extra")
+                } else {
+                    parentActivity?.let { it.startActivity(android.content.Intent(it, com.exteragram.messenger.LazergramPortalActivity::class.java)) }
+                }
+            }
+            LazerItem.EXTERA_SETTINGS -> presentFragment(MainPreferencesActivity())
+            LazerItem.EXTERA_OPEN -> openApp(com.exteragram.messenger.LazergramPortalActivity.EXTERAGRAM_PACKAGE)
+            LazerItem.AYU_OPEN -> openApp(com.exteragram.messenger.LazergramPortalActivity.AYUGRAM_PACKAGE)
+            LazerItem.AYU_INFO -> openAppInfo(com.exteragram.messenger.LazergramPortalActivity.AYUGRAM_PACKAGE)
+        }
+    }
+
+    private fun openApp(pkg: String) {
+        val ctx = parentActivity ?: return
+        val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
+        if (intent == null) showError("Приложение не установлено") else ctx.startActivity(intent)
+    }
+
+    private fun openAppInfo(pkg: String) {
+        val ctx = parentActivity ?: return
+        try {
+            ctx.startActivity(
+                android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:$pkg")
+                )
+            )
+        } catch (e: Exception) {
+            showError("Приложение не установлено")
         }
     }
 
