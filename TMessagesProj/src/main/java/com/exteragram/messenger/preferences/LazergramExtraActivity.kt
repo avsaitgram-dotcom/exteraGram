@@ -98,7 +98,7 @@ class LazergramExtraActivity : BasePreferencesActivity() {
             }
             60 -> toggleBooleanSettingAndRefresh(item) { lazerFakeBotsEnabled = it }
             61 -> { lazerFakeStars = 0; refresh() }
-            70 -> toast("Страница LAZERGRAM")
+            70 -> LazerPage.show(parentActivity)
             71 -> ask("Ссылка на канал мода", lazerChannelLink) {
                 lazerChannelLink = it.trim()
                 refresh()
