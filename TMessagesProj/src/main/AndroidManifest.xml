@@ -90,6 +90,13 @@
     <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject, com.google.mlkit.genai.prompt, com.google.mlkit.genai.common, androidx.camera.extensions, androidx.camera.lifecycle, androidx.camera.core"/>
 
     <queries>
+        <!-- LAZERGRAM PORTALMODS -->
+        <package android:name="com.exteragram.messenger"/>
+        <package android:name="com.radolyn.ayugram"/>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <package android:name="com.google.android.apps.maps"/>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
@@ -676,6 +683,11 @@
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="org.telegram.messenger.chromecast.ChromecastOptionsProvider" />
+
+        <activity
+            android:name="com.exteragram.messenger.LazergramPortalActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
     </application>
 
