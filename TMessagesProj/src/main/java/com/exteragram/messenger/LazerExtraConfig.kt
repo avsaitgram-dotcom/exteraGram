@@ -96,3 +96,7 @@ fun resetLazerExtra() {
     lazerProfileMusicSway = false
     lazerProfileMusicColor = 0
 }
+
+var lazerPortalEnabled by BooleanPref(true)
+var lazerPortalCustomPackages by StringPref("")
+var lazerPortalWarned by BooleanPref(false)
