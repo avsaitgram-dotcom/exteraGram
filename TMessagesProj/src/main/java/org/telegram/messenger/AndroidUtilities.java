@@ -2525,6 +2525,8 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        final Typeface lazerFont = com.exteragram.messenger.LazerPlus.typeface(); // LAZERGRAM
+        if (lazerFont != null && !assetPath.contains("mono") && !assetPath.contains("num")) return lazerFont;
         return typefaceCache.computeIfAbsent(assetPath, path -> {
             try {
                 if (!ExteraConfig.getUseSystemFonts()) {

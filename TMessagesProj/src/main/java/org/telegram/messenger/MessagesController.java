@@ -20776,6 +20776,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                 }
                                 continue;
                             }
+                            if (com.exteragram.messenger.LazerPlus.callMode() == com.exteragram.messenger.LazerPlus.CALL_IGNORE) continue; // LAZERGRAM
                             boolean notificationsDisabled = false;
                             if (!NotificationManagerCompat.from(ApplicationLoader.applicationContext).areNotificationsEnabled()) {
                                 notificationsDisabled = true;
@@ -20809,7 +20810,8 @@ public class MessagesController extends BaseController implements NotificationCe
 //                                svc.answerToRequestForConference((TL_phone.phoneCallRequested) call);
 //                                continue;
 //                            }
-                            if (svc != null || VoIPService.callIShouldHavePutIntoIntent != null || !callStateIsIdle) {
+                            if (svc != null || VoIPService.callIShouldHavePutIntoIntent != null || !callStateIsIdle
+                                    || com.exteragram.messenger.LazerPlus.callMode() == com.exteragram.messenger.LazerPlus.CALL_DECLINE) {
                                 if (svc != null && svc.getAccount() != currentAccount && svc.getUser() != null && svc.getUser().id == getUserConfig().getClientUserId()) {
                                     // calling from the same device, don't discard
                                     continue;
